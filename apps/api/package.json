@@ -8,7 +8,7 @@
     "db:push": "node scripts/prepare-prisma.mjs && node scripts/with-env.mjs prisma db push --schema prisma/.schema.active.prisma",
     "seed": "node scripts/with-env.mjs tsx prisma/seed.ts",
     "dev": "node scripts/with-env.mjs nest start --watch",
-    "build": "node scripts/prepare-prisma.mjs && prisma generate --schema prisma/.schema.active.prisma && nest build",
+    "build": "node scripts/prepare-prisma.mjs && prisma generate --schema prisma/.schema.active.prisma && pnpm exec nest build",
     "start": "node dist/main.js",
     "test": "node scripts/prepare-prisma.mjs && prisma generate --schema prisma/.schema.active.prisma && jest --config jest.config.js --runInBand && jest --config test/jest-e2e.json --runInBand"
   },
