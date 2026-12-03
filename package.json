@@ -1,0 +1,20 @@
+{
+  "name": "behonush",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Tienda web de Behonush, chocolate artesano en las Islas Canarias.",
+  "scripts": {
+    "dev": "pnpm --filter @behonush/api db:push && pnpm --filter @behonush/api seed && pnpm --parallel --filter @behonush/api --filter @behonush/web dev",
+    "db:push": "pnpm --filter @behonush/api db:push",
+    "seed": "pnpm --filter @behonush/api seed",
+    "test": "pnpm --filter @behonush/api test",
+    "build": "pnpm --filter @behonush/api build && pnpm --filter @behonush/web build",
+    "start": "pnpm --parallel --filter @behonush/api --filter @behonush/web start",
+    "start:prod": "NODE_ENV=production SERVE_WEB=true node apps/api/dist/main.js",
+    "render:start": "node scripts/render-start.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@9.15.9"
+}

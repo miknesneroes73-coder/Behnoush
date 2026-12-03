@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Behonush">
+  <rect width="64" height="64" rx="16" fill="#2b1810"/>
+  <rect x="8" y="8" width="48" height="48" rx="12" fill="none" stroke="#c4a35a" stroke-width="1.5"/>
+  <path d="M32 16c6 6 8 10 8 16a8 8 0 1 1-16 0c0-6 2-10 8-16z" fill="#d8c08a"/>
+  <path d="M32 28c2 2 3 4 3 6a3 3 0 1 1-6 0c0-2 1-4 3-6z" fill="#2b1810"/>
+</svg>

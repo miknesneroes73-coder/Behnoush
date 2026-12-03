@@ -1,0 +1,254 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
+import { calculateTotals } from '../domain/money';
+import { pickLocale } from '../domain/slug';
+import { defaultLocale } from '../content/content-fields';
+import { PrismaService } from '../prisma/prisma.service';
+import type { CreateOrderDto, UpdateOrderDto } from './dto';
+import { PaymentStateService } from './payment-state.service';
+
+@Injectable()
+export class OrdersService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly payments: PaymentStateService,
+  ) {}
+
+  async create(dto: CreateOrderDto, locale = defaultLocale()) {
+    const merged = new Map<string, number>();
+    for (const item of dto.items) merged.set(item.slug, (merged.get(item.slug) ?? 0) + item.quantity);
+
+    return this.prisma.$transaction(async (tx) => {
+      const products = await tx.product.findMany({
+        where: { slug: { in: [...merged.keys()] }, active: true },
+        include: { translations: true },
+      });
+      const bySlug = new Map(products.map((product) => [product.slug, product]));
+      const lines: Array<{
+        productId: string;
+        name: string;
+        unitPriceCents: number;
+        quantity: number;
+      }> = [];
+
+      for (const [slug, quantity] of merged) {
+        const product = bySlug.get(slug);
+        const fallbackName = product ? (pickLocale(product.translations, locale)?.name ?? slug) : slug;
+        if (!product) throw new BadRequestException(`«${slug}» ya no está disponible`);
+        if (quantity > 20) throw new BadRequestException('Cantidad no válida');
+        if (product.stock < quantity) {
+          throw new BadRequestException(
+            product.stock < 1
+              ? `«${fallbackName}» está agotado`
+              : `Solo quedan ${product.stock} de «${fallbackName}»`,
+          );
+        }
+        lines.push({
+          productId: product.id,
+          name: fallbackName,
+          unitPriceCents: product.priceCents,
+          quantity,
+        });
+      }
+
+      const totals = calculateTotals(lines);
+      let shippingCents = 0;
+      if (dto.delivery === 'shipping') {
+        const row = await tx.siteContent.findUnique({
+          where: { key_locale: { key: 'shipping_cents', locale: 'es' } },
+        });
+        const parsed = Number(row?.value ?? '0');
+        shippingCents = Number.isInteger(parsed) && parsed > 0 ? parsed : 0;
+      }
+      const counter = await tx.counter.upsert({
+        where: { id: 'order' },
+        create: { id: 'order', value: 1001 },
+        update: { value: { increment: 1 } },
+      });
+      const year = new Date().getFullYear();
+      const number = `BH-${year}-${String(counter.value).padStart(4, '0')}`;
+      const providerOrder = `${year}${String(counter.value).padStart(8, '0')}`.slice(0, 12);
+
+      const order = await tx.order.create({
+        data: {
+          number,
+          publicToken: randomBytes(24).toString('hex'),
+          email: dto.email.trim().toLowerCase(),
+          customerName: dto.customerName.trim(),
+          phone: dto.phone?.trim() ?? '',
+          addressLine: dto.addressLine.trim(),
+          city: dto.city.trim(),
+          postalCode: dto.postalCode.trim(),
+          notes: dto.notes?.trim() ?? '',
+          paymentMethod: dto.paymentMethod,
+          paymentStatus: 'pending',
+          fulfillment: 'pending',
+          subtotalCents: totals.subtotalCents,
+          shippingCents,
+          totalCents: totals.totalCents + shippingCents,
+          provider: 'pending',
+          providerMode: 'mock',
+          providerRef: providerOrder,
+          stockHeld: true,
+          items: { create: lines },
+        },
+        include: { items: true },
+      });
+
+      for (const line of lines) {
+        await tx.product.update({
+          where: { id: line.productId },
+          data: { stock: { decrement: line.quantity } },
+        });
+      }
+      return order;
+    });
+  }
+
+  async byToken(token: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { publicToken: token },
+      include: { items: true },
+    });
+    if (!order) throw new NotFoundException('No encontramos ese pedido');
+    return this.toPublic(order);
+  }
+
+  async adminList() {
+    const orders = await this.prisma.order.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: { items: true },
+    });
+    return orders.map((order) => this.toAdmin(order));
+  }
+
+  async adminOne(id: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id },
+      include: { items: true, events: { orderBy: { createdAt: 'asc' } } },
+    });
+    if (!order) throw new NotFoundException('No encontramos ese pedido');
+    return {
+      ...this.toAdmin(order),
+      notes: order.notes,
+      provider: order.provider,
+      providerMode: order.providerMode,
+      providerRef: order.providerRef,
+      events: order.events.map((event) => ({
+        id: event.id,
+        provider: event.provider,
+        type: event.type,
+        payload: event.payload,
+        createdAt: event.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  async adminUpdate(id: string, dto: UpdateOrderDto) {
+    const order = await this.prisma.order.findUnique({ where: { id } });
+    if (!order) throw new NotFoundException('No encontramos ese pedido');
+    if (dto.paymentStatus) {
+      await this.payments.transition(id, dto.paymentStatus, {
+        provider: 'admin',
+        type: `admin:${dto.paymentStatus}`,
+      });
+    }
+    if (dto.fulfillment) {
+      await this.prisma.order.update({ where: { id }, data: { fulfillment: dto.fulfillment } });
+    }
+    return this.adminOne(id);
+  }
+
+  toPublic(order: {
+    number: string;
+    publicToken: string;
+    email: string;
+    customerName: string;
+    phone: string;
+    addressLine: string;
+    city: string;
+    postalCode: string;
+    paymentMethod: string;
+    paymentStatus: string;
+    fulfillment: string;
+    subtotalCents: number;
+    shippingCents?: number;
+    totalCents: number;
+    provider: string;
+    providerMode: string;
+    createdAt: Date;
+    items: Array<{ name: string; unitPriceCents: number; quantity: number }>;
+  }) {
+    return {
+      number: order.number,
+      publicToken: order.publicToken,
+      email: order.email,
+      customerName: order.customerName,
+      phone: order.phone,
+      addressLine: order.addressLine,
+      city: order.city,
+      postalCode: order.postalCode,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
+      fulfillment: order.fulfillment,
+      subtotalCents: order.subtotalCents,
+      shippingCents: order.shippingCents ?? 0,
+      totalCents: order.totalCents,
+      provider: order.provider,
+      providerMode: order.providerMode,
+      createdAt: order.createdAt.toISOString(),
+      items: order.items.map((item) => ({
+        name: item.name,
+        unitPriceCents: item.unitPriceCents,
+        quantity: item.quantity,
+        lineCents: item.unitPriceCents * item.quantity,
+      })),
+    };
+  }
+
+  private toAdmin(order: {
+    id: string;
+    number: string;
+    email: string;
+    customerName: string;
+    phone: string;
+    addressLine: string;
+    city: string;
+    postalCode: string;
+    paymentMethod: string;
+    paymentStatus: string;
+    fulfillment: string;
+    subtotalCents: number;
+    shippingCents?: number;
+    totalCents: number;
+    providerMode: string;
+    createdAt: Date;
+    items: Array<{ id: string; name: string; unitPriceCents: number; quantity: number }>;
+  }) {
+    return {
+      id: order.id,
+      number: order.number,
+      email: order.email,
+      customerName: order.customerName,
+      phone: order.phone,
+      addressLine: order.addressLine,
+      city: order.city,
+      postalCode: order.postalCode,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
+      fulfillment: order.fulfillment,
+      subtotalCents: order.subtotalCents,
+      shippingCents: order.shippingCents ?? 0,
+      totalCents: order.totalCents,
+      providerMode: order.providerMode,
+      createdAt: order.createdAt.toISOString(),
+      items: order.items.map((item) => ({
+        id: item.id,
+        name: item.name,
+        unitPriceCents: item.unitPriceCents,
+        quantity: item.quantity,
+        lineCents: item.unitPriceCents * item.quantity,
+      })),
+    };
+  }
+}

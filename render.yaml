@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: behonush
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && corepack prepare pnpm@9.15.9 --activate && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm render:start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_WEB
+        value: "true"
+      - key: COOKIE_SECURE
+        value: auto
+      - key: DB_PROVIDER
+        value: sqlite
+      - key: ADMIN_EMAIL
+        value: admin@behonush.test
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false

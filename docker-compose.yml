@@ -1,0 +1,57 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DB_PROVIDER: ${DB_PROVIDER:-sqlite}
+      DATABASE_URL: ${DATABASE_URL:-file:../data/behonush.db}
+      API_PORT: 4318
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://127.0.0.1:4317}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://127.0.0.1:4318}
+      SESSION_SECRET: ${SESSION_SECRET:-cambia-esta-clave-larga-de-sesion-behonush}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@behonush.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Behonush-demo-8246}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      REDSYS_MERCHANT_CODE: ${REDSYS_MERCHANT_CODE:-}
+      REDSYS_TERMINAL: ${REDSYS_TERMINAL:-001}
+      REDSYS_SECRET_KEY: ${REDSYS_SECRET_KEY:-}
+      REDSYS_ENV: ${REDSYS_ENV:-test}
+      DEFAULT_LOCALE: es
+    volumes:
+      - api-data:/app/apps/api/data
+      - api-uploads:/app/apps/api/uploads
+    ports:
+      - "4318:4318"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        API_INTERNAL_URL: http://api:4318
+    environment:
+      API_INTERNAL_URL: http://api:4318
+    ports:
+      - "4317:4317"
+    depends_on:
+      - api
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: behonush
+      POSTGRES_PASSWORD: behonush
+      POSTGRES_DB: behonush
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+
+volumes:
+  api-data:
+  api-uploads:
+  pg-data:

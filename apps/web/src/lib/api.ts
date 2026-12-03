@@ -1,0 +1,56 @@
+import type { ShopContent } from './types';
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function readEnv(name: string): string | undefined {
+  const value = process.env[name];
+  return value && value.length > 0 ? value : undefined;
+}
+
+export function apiOrigin(): string {
+  const configured = readEnv('API_INTERNAL_URL');
+  if (configured) return configured.replace(/\/$/, '');
+  const port = readEnv('PORT') || '4318';
+  return `http://127.0.0.1:${port}`;
+}
+
+export async function serverGet<T>(path: string): Promise<T> {
+  const response = await fetch(`${apiOrigin()}${path}`, { cache: 'no-store' });
+  if (!response.ok) {
+    throw new ApiError('No se pudo cargar la tienda', response.status);
+  }
+  return response.json() as Promise<T>;
+}
+
+export async function getContent(): Promise<ShopContent> {
+  return serverGet<ShopContent>('/api/content?locale=es');
+}
+
+export async function browserApi<T>(
+  path: string,
+  init?: RequestInit & { json?: unknown; csrf?: string },
+): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (init?.json !== undefined) headers.set('Content-Type', 'application/json');
+  if (init?.csrf) headers.set('x-csrf-token', init.csrf);
+  const response = await fetch(path, {
+    ...init,
+    headers,
+    credentials: 'include',
+    body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
+  });
+  const data = (await response.json().catch(() => ({}))) as { message?: string | string[] };
+  if (!response.ok) {
+    const message = Array.isArray(data.message)
+      ? data.message.join(' ')
+      : data.message || 'No se pudo completar la acción';
+    throw new ApiError(message, response.status);
+  }
+  return data as T;
+}
