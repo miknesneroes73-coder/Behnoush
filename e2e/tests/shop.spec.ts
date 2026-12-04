@@ -11,7 +11,7 @@ const shotProjects: Record<string, string> = {
 };
 
 function cartLink(page: Page) {
-  return page.getByRole('banner').getByRole('link', { name: /Cesta/ });
+  return page.getByRole('banner').getByRole('link', { name: /Carrito/ });
 }
 
 async function expectFullyInViewport(locator: Locator, page: Page) {
@@ -52,13 +52,32 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.removeItem('behonush-cart'));
 });
 
-test('home, catalogue, contact and admin login load', async ({ page }) => {
+test('home, catalogue, contact and admin login load', async ({ page }, testInfo) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Productos destacados' })).toBeVisible();
+  await expect(page.getByText('Envío GRATIS desde 149€')).toBeVisible();
+  await expect(page.locator('.hero-banner img')).toBeVisible();
   await expectFullyInViewport(cartLink(page), page);
+  if (testInfo.project.name === 'chromium-desktop') {
+    mkdirSync(screenshotDir, { recursive: true });
+    const prefix = process.env.PLAYWRIGHT_BASE_URL ? 'live_' : 'local_';
+    await page.screenshot({ path: path.join(screenshotDir, `${prefix}home_desktop.png`) });
+  }
+  if (testInfo.project.name === 'chromium-mobile') {
+    mkdirSync(screenshotDir, { recursive: true });
+    const prefix = process.env.PLAYWRIGHT_BASE_URL ? 'live_' : 'local_';
+    await page.screenshot({ path: path.join(screenshotDir, `${prefix}home_mobile.png`) });
+  }
 
   await page.goto('/productos');
-  await expect(page.locator('a.product-card').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cajas de bombones' })).toBeVisible();
+  await expect(page.locator('a.product-card')).toHaveCount(6);
+  await expect(page.getByText(/84,00/).first()).toBeVisible();
+  await page.locator('.product-grid').scrollIntoViewIfNeeded();
+  if (testInfo.project.name === 'chromium-desktop') {
+    const prefix = process.env.PLAYWRIGHT_BASE_URL ? 'live_' : 'local_';
+    await page.screenshot({ path: path.join(screenshotDir, `${prefix}catalogue_desktop.png`) });
+  }
 
   await page.goto('/contacto');
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/contacto/i);
@@ -85,9 +104,9 @@ test('cart stays in the header at 320px and the menu opens beside it', async ({ 
   const nav = page.getByRole('navigation', { name: 'Principal' });
   await expect(nav).toBeHidden();
   await page.getByRole('button', { name: 'Abrir menú' }).click();
-  await expect(nav.getByRole('link', { name: 'Productos' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Tienda' })).toBeVisible();
   await expectFullyInViewport(cart, page);
-  await nav.getByRole('link', { name: 'Productos' }).click();
+  await nav.getByRole('link', { name: 'Tienda' }).click();
   await expect(page).toHaveURL(/\/productos$/);
   await expect(nav).toBeHidden();
 });
@@ -107,6 +126,13 @@ test('adding a product updates the cart count and checkout lists payment methods
   }
 
   await addFirstInStockProduct(page);
+  if (testInfo.project.name === 'chromium-desktop' || testInfo.project.name === 'chromium-mobile') {
+    mkdirSync(screenshotDir, { recursive: true });
+    await page.locator('h1').scrollIntoViewIfNeeded();
+    const prefix = process.env.PLAYWRIGHT_BASE_URL ? 'live_' : 'local_';
+    const viewport = testInfo.project.name.endsWith('mobile') ? 'mobile' : 'desktop';
+    await page.screenshot({ path: path.join(screenshotDir, `${prefix}product_${viewport}.png`) });
+  }
   await expect(cart).toHaveAttribute('aria-label', /1 artículo/);
   await expect(cart.locator('.badge')).toHaveText('1');
   await expectFullyInViewport(cart, page);

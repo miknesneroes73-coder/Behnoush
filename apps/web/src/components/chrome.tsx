@@ -25,21 +25,17 @@ export function SiteHeader({ content }: { content: ShopContent }) {
       <header className={open ? 'site-header open' : 'site-header'}>
         <div className="wrap header-inner">
           <Link className="brand" href="/" onClick={() => setOpen(false)}>
-            <img src="/mark.svg" alt="" />
-            <span className="brand-text">
-              <span className="brand-name">{content.shop_name || 'Behonush'}</span>
-              <span className="brand-tag">{content.brand_tag || 'Chocolatería artesana'}</span>
-            </span>
+            <img src="/brand/logo.jpg" alt={content.shop_name ? `${content.shop_name} ${content.brand_tag || ''}`.trim() : 'Benush Chocolatière'} />
           </Link>
           <nav className="site-nav" aria-label="Principal">
             <Link href="/" aria-current={current('/')} onClick={() => setOpen(false)}>
               Inicio
             </Link>
             <Link href="/productos" aria-current={current('/productos')} onClick={() => setOpen(false)}>
-              Productos
+              Tienda
             </Link>
             <Link href="/#cocina" onClick={() => setOpen(false)}>
-              La cocina
+              La casa
             </Link>
             <Link href="/contacto" aria-current={current('/contacto')} onClick={() => setOpen(false)}>
               Contacto
@@ -49,14 +45,14 @@ export function SiteHeader({ content }: { content: ShopContent }) {
             className="cart-link"
             href="/carrito"
             data-cart-ready={ready ? 'true' : 'false'}
-            aria-label={`Cesta, ${count} ${count === 1 ? 'artículo' : 'artículos'}`}
+            aria-label={`Carrito, ${count} ${count === 1 ? 'artículo' : 'artículos'}`}
             onClick={() => setOpen(false)}
           >
             <svg className="cart-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
               <path d="M6.5 8h11l-.8 11.2a1 1 0 0 1-1 .8H8.3a1 1 0 0 1-1-.8L6.5 8z" fill="none" stroke="currentColor" strokeWidth="1.6" />
               <path d="M9 8V6.8a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
-            <span className="cart-label">Cesta</span>
+            <span className="cart-label">Carrito</span>
             <span className="badge">{count}</span>
           </Link>
           <button
@@ -72,6 +68,13 @@ export function SiteHeader({ content }: { content: ShopContent }) {
           </button>
         </div>
       </header>
+      {content.promo_line ? (
+        <div className="promo-line">
+          <span>{content.promo_line}</span>
+          <Link href="/productos">{content.promo_link || 'Compra ahora'}</Link>
+          {content.promo_aside ? <span>{content.promo_aside}</span> : null}
+        </div>
+      ) : null}
     </>
   );
 }
@@ -102,7 +105,7 @@ export function SiteFooter({ content }: { content: ShopContent }) {
           <h4>Tienda</h4>
           <ul>
             <li><Link href="/productos">Productos</Link></li>
-            <li><Link href="/carrito">Cesta</Link></li>
+            <li><Link href="/carrito">Carrito</Link></li>
             <li><Link href="/pago">Pago</Link></li>
             <li><Link href="/contacto">Contacto</Link></li>
             <li><Link href="/admin/login">Acceso administración</Link></li>

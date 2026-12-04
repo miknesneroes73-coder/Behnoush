@@ -9,42 +9,23 @@ export default async function HomePage() {
     getContent(),
     serverGet<Product[]>('/api/products?locale=es'),
   ]);
-  const featured = products.filter((product) => product.featured).slice(0, 4);
-  const shown = featured.length > 0 ? featured : products.slice(0, 4);
+  const featured = products.filter((product) => product.featured).slice(0, 6);
+  const shown = featured.length > 0 ? featured : products.slice(0, 6);
 
   return (
     <>
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow">{content.hero_kicker}</p>
-          <h1>
-            {content.hero_title} <em>{content.hero_emphasis}</em>
-          </h1>
-          <p className="lead">{content.hero_subtitle}</p>
-          <div className="hero-actions">
-            <Link className="btn btn-gold" href="/productos">
-              {content.hero_cta || 'Ver la tienda'}
-            </Link>
-            <Link className="btn btn-ghost" href="/#cocina">
-              {content.hero_cta_secondary || 'Cómo lo hacemos'}
-            </Link>
-          </div>
-        </div>
-        <div className="hero-photo">
-          {content.hero_image ? <img src={content.hero_image} alt={content.hero_caption || content.hero_title} /> : null}
-          <div className="caption">
-            <strong>{content.hero_caption_title}</strong>
-            {content.hero_caption}
-          </div>
-        </div>
+      <section className="hero-banner">
+        {content.hero_image ? (
+          <img src={content.hero_image} alt={`${content.hero_title} ${content.hero_emphasis}`.trim()} />
+        ) : null}
       </section>
 
       <section className="section">
         <div className="wrap">
           <div className="section-head">
             <div>
-              <p className="eyebrow">Selección</p>
-              <h2>Productos destacados</h2>
+              <p className="eyebrow">{content.hero_kicker}</p>
+              <h1>Productos destacados</h1>
             </div>
             <Link className="btn btn-ghost" href="/productos">
               Ver todos

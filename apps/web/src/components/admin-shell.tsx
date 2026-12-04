@@ -47,7 +47,7 @@ export function AdminShell({
       <div className="admin-shell">
         <aside className="admin-side">
           <Link href="/admin/productos" className="display" style={{ fontSize: '1.6rem', padding: '0.4rem 0.75rem' }}>
-            Behonush
+            Benush
           </Link>
           <div className="admin-email">{email}</div>
           <nav>
