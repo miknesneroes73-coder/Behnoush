@@ -16,3 +16,10 @@ apps/api/prisma/*.db
 apps/api/prisma/*.db-journal
 .turbo
 *.tsbuildinfo
+e2e/node_modules
+e2e/screenshots
+e2e/test-results
+e2e/playwright-report
+e2e/blob-report
+test-results
+playwright-report

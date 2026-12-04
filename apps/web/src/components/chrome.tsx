@@ -13,7 +13,7 @@ function lines(content: ShopContent) {
 
 export function SiteHeader({ content }: { content: ShopContent }) {
   const pathname = usePathname();
-  const { count } = useCart();
+  const { count, ready } = useCart();
   const [open, setOpen] = useState(false);
   const current = (href: string) => (pathname === href ? 'page' : undefined);
 
@@ -31,18 +31,7 @@ export function SiteHeader({ content }: { content: ShopContent }) {
               <span className="brand-tag">{content.brand_tag || 'Chocolatería artesana'}</span>
             </span>
           </Link>
-          <button
-            className="nav-toggle"
-            type="button"
-            aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
-            aria-expanded={open}
-            onClick={() => setOpen((value) => !value)}
-          >
-            <span />
-            <span />
-            <span />
-          </button>
-          <nav className="site-nav">
+          <nav className="site-nav" aria-label="Principal">
             <Link href="/" aria-current={current('/')} onClick={() => setOpen(false)}>
               Inicio
             </Link>
@@ -56,9 +45,31 @@ export function SiteHeader({ content }: { content: ShopContent }) {
               Contacto
             </Link>
           </nav>
-          <Link className="cart-link" href="/carrito" onClick={() => setOpen(false)}>
-            Cesta <span className="badge">{count}</span>
+          <Link
+            className="cart-link"
+            href="/carrito"
+            data-cart-ready={ready ? 'true' : 'false'}
+            aria-label={`Cesta, ${count} ${count === 1 ? 'artículo' : 'artículos'}`}
+            onClick={() => setOpen(false)}
+          >
+            <svg className="cart-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M6.5 8h11l-.8 11.2a1 1 0 0 1-1 .8H8.3a1 1 0 0 1-1-.8L6.5 8z" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M9 8V6.8a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            <span className="cart-label">Cesta</span>
+            <span className="badge">{count}</span>
           </Link>
+          <button
+            className="nav-toggle"
+            type="button"
+            aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
         </div>
       </header>
     </>

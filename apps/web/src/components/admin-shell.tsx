@@ -49,7 +49,7 @@ export function AdminShell({
           <Link href="/admin/productos" className="display" style={{ fontSize: '1.6rem', padding: '0.4rem 0.75rem' }}>
             Behonush
           </Link>
-          <div style={{ padding: '0 0.75rem 0.8rem', opacity: 0.75 }}>{email}</div>
+          <div className="admin-email">{email}</div>
           <nav>
             {links.map(([href, key]) => (
               <Link key={href} href={href} className={pathname.startsWith(href) ? 'is-on' : ''}>
@@ -57,7 +57,7 @@ export function AdminShell({
               </Link>
             ))}
           </nav>
-          <div style={{ marginTop: 'auto' }}>
+          <div className="admin-foot">
             <Link href="/">{t('admin.viewShop')}</Link>
             <button type="button" onClick={() => void logout()}>
               {t('admin.logout')}

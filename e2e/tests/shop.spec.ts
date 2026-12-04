@@ -1,0 +1,142 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+const screenshotDir = path.resolve(__dirname, '..', 'screenshots');
+const shotProjects: Record<string, string> = {
+  'chromium-mobile': 'mobile_header_chromium.png',
+  'webkit-mobile': 'mobile_header_webkit_iphone.png',
+  'firefox-mobile': 'mobile_header_firefox.png',
+  'chromium-desktop': 'desktop_header_chromium.png',
+};
+
+function cartLink(page: Page) {
+  return page.getByRole('banner').getByRole('link', { name: /Cesta/ });
+}
+
+async function expectFullyInViewport(locator: Locator, page: Page) {
+  await expect(locator).toBeVisible();
+  const box = await locator.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box).not.toBeNull();
+  expect(viewport).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(-1);
+  expect(box!.y).toBeGreaterThanOrEqual(-1);
+  expect(box!.x + box!.width).toBeLessThanOrEqual((viewport!.width ?? 0) + 1);
+  expect(box!.y + box!.height).toBeLessThanOrEqual((viewport!.height ?? 0) + 1);
+}
+
+async function addFirstInStockProduct(page: Page) {
+  await page.goto('/productos');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const cards = page.locator('a.product-card');
+  const total = await cards.count();
+  expect(total).toBeGreaterThan(0);
+  for (let index = 0; index < total; index += 1) {
+    await cards.nth(index).click();
+    await expect(page).toHaveURL(/\/productos\/[^/?#]+$/);
+    const add = page.getByRole('button', { name: 'Añadir a la cesta', exact: true });
+    const soldOut = page.getByRole('button', { name: 'Agotado', exact: true });
+    await expect(add.or(soldOut)).toBeVisible();
+    if (await add.isVisible()) {
+      await add.click();
+      await expect(page.getByRole('button', { name: 'Añadido a la cesta' })).toBeVisible();
+      return;
+    }
+    await page.goto('/productos');
+  }
+  throw new Error('Ningún producto del catálogo admite añadirse a la cesta.');
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem('behonush-cart'));
+});
+
+test('home, catalogue, contact and admin login load', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expectFullyInViewport(cartLink(page), page);
+
+  await page.goto('/productos');
+  await expect(page.locator('a.product-card').first()).toBeVisible();
+
+  await page.goto('/contacto');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/contacto/i);
+
+  await page.goto('/admin/login');
+  await expect(page.getByRole('heading', { name: 'Entrar en el obrador' })).toBeVisible();
+  await expect(page.getByLabel('Correo')).toBeVisible();
+  await expect(page.getByLabel('Contraseña')).toBeVisible();
+});
+
+test('cart stays in the header at 320px and the menu opens beside it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/');
+  const cart = cartLink(page);
+  await expect(cart).toHaveAttribute('data-cart-ready', 'true');
+  await expectFullyInViewport(cart, page);
+  await expectFullyInViewport(page.getByRole('button', { name: 'Abrir menú' }), page);
+
+  const brand = page.locator('header .brand');
+  const brandBox = await brand.boundingBox();
+  const cartBox = await cart.boundingBox();
+  expect(brandBox!.x + brandBox!.width).toBeLessThanOrEqual(cartBox!.x + 1);
+
+  const nav = page.getByRole('navigation', { name: 'Principal' });
+  await expect(nav).toBeHidden();
+  await page.getByRole('button', { name: 'Abrir menú' }).click();
+  await expect(nav.getByRole('link', { name: 'Productos' })).toBeVisible();
+  await expectFullyInViewport(cart, page);
+  await nav.getByRole('link', { name: 'Productos' }).click();
+  await expect(page).toHaveURL(/\/productos$/);
+  await expect(nav).toBeHidden();
+});
+
+test('adding a product updates the cart count and checkout lists payment methods', async ({ page }, testInfo) => {
+  await page.goto('/');
+  const cart = cartLink(page);
+  await expect(cart).toHaveAttribute('data-cart-ready', 'true');
+  await expect(cart.locator('.badge')).toHaveText('0');
+
+  const toggle = page.getByRole('button', { name: 'Abrir menú' });
+  if (await toggle.isVisible()) {
+    await expect(page.getByRole('navigation', { name: 'Principal' })).toBeHidden();
+  } else {
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Inicio' })).toBeVisible();
+    await expect(toggle).toBeHidden();
+  }
+
+  await addFirstInStockProduct(page);
+  await expect(cart).toHaveAttribute('aria-label', /1 artículo/);
+  await expect(cart.locator('.badge')).toHaveText('1');
+  await expectFullyInViewport(cart, page);
+
+  const shot = shotProjects[testInfo.project.name];
+  if (shot) {
+    mkdirSync(screenshotDir, { recursive: true });
+    const prefix = process.env.PLAYWRIGHT_BASE_URL ? 'live_' : 'local_';
+    await page.locator('header.site-header').screenshot({ path: path.join(screenshotDir, `${prefix}${shot}`) });
+  }
+
+  await cart.click();
+  await expect(page).toHaveURL(/\/carrito$/);
+  await expect(page.getByRole('heading', { name: 'Tu cesta' })).toBeVisible();
+  await expect(page.locator('.cart-item')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Ir a pagar' }).click();
+
+  await expect(page).toHaveURL(/\/pago$/);
+  await expect(page.getByRole('heading', { name: 'Datos y pago' })).toBeVisible();
+  const bizum = page.getByRole('radio', { name: /Bizum/ });
+  const transfer = page.getByRole('radio', { name: /Transferencia bancaria/ });
+  const card = page.getByRole('radio', { name: /Tarjeta de crédito/ });
+  await expect(bizum).toBeVisible();
+  await expect(transfer).toBeVisible();
+  await expect(card).toBeVisible();
+  await bizum.check();
+  await expect(page.getByLabel('Teléfono para Bizum')).toBeVisible();
+  await transfer.check();
+  await expect(page.locator('.iban-box').getByText('IBAN', { exact: true })).toBeVisible();
+  await card.check();
+  await expect(page.locator('.secure-box').getByText(/Pago seguro/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Confirmar pedido' })).toBeVisible();
+});
