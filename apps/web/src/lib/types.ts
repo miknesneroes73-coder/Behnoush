@@ -23,6 +23,7 @@ export type Product = {
   cocoaPercent: number | null;
   featured: boolean;
   isExample: boolean;
+  draft?: boolean;
   category: { id: string; slug: string; name: string };
   active?: boolean;
   categoryId?: string;

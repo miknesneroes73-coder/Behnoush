@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { useCart } from '@/components/cart';
 
-export function AddToCart({ slug, stock }: { slug: string; stock: number }) {
+export function AddToCart({ slug, stock, priceCents }: { slug: string; stock: number; priceCents: number }) {
   const { add } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
-  const disabled = stock < 1;
+  const unpriced = priceCents <= 0;
+  const disabled = unpriced || stock < 1;
 
   return (
     <div className="buy-row">
@@ -41,7 +42,7 @@ export function AddToCart({ slug, stock }: { slug: string; stock: number }) {
           setAdded(true);
         }}
       >
-        {disabled ? 'Agotado' : added ? 'Añadido a la cesta' : 'Añadir a la cesta'}
+        {unpriced ? 'Precio próximamente' : stock < 1 ? 'Agotado' : added ? 'Añadido a la cesta' : 'Añadir a la cesta'}
       </button>
     </div>
   );

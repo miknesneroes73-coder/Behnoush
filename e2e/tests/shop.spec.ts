@@ -1,4 +1,5 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
@@ -71,7 +72,8 @@ test('home, catalogue, contact and admin login load', async ({ page }, testInfo)
 
   await page.goto('/productos');
   await expect(page.getByRole('heading', { name: 'Cajas de bombones' })).toBeVisible();
-  await expect(page.locator('a.product-card')).toHaveCount(6);
+  await expect(page.getByRole('link', { name: /Grand/ })).toBeVisible();
+  await expect(page.locator('a.filter-btn[href="/productos?categoria=bombones"]')).toBeVisible();
   await expect(page.getByText(/84,00/).first()).toBeVisible();
   await page.locator('.product-grid').scrollIntoViewIfNeeded();
   if (testInfo.project.name === 'chromium-desktop') {
@@ -86,6 +88,86 @@ test('home, catalogue, contact and admin login load', async ({ page }, testInfo)
   await expect(page.getByRole('heading', { name: 'Entrar en el obrador' })).toBeVisible();
   await expect(page.getByLabel('Correo')).toBeVisible();
   await expect(page.getByLabel('Contraseña')).toBeVisible();
+});
+
+test('individual bonbons are visible but not for sale until a price is set', async ({ page }, testInfo) => {
+  await page.goto('/productos?categoria=bombones');
+  await expect(page.locator('a.filter-btn.is-on', { hasText: 'Bombones' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Baileys/ })).toBeVisible();
+  await expect(page.getByText('Precio próximamente').first()).toBeVisible();
+  const prefix = process.env.PLAYWRIGHT_BASE_URL ? 'live_' : 'local_';
+  if (testInfo.project.name === 'chromium-desktop' || testInfo.project.name === 'chromium-mobile') {
+    mkdirSync(screenshotDir, { recursive: true });
+    const viewport = testInfo.project.name.endsWith('mobile') ? 'mobile' : 'desktop';
+    await page.screenshot({ path: path.join(screenshotDir, `${prefix}bombones_${viewport}.png`) });
+  }
+  await page.getByRole('link', { name: /Baileys/ }).click();
+  await expect(page.getByRole('heading', { name: 'Baileys' })).toBeVisible();
+  await expect(page.getByText(/ganache cremoso de chocolate con leche y Baileys/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Precio próximamente' })).toBeDisabled();
+  if (testInfo.project.name === 'chromium-desktop') {
+    await page.locator('h1').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(screenshotDir, `${prefix}bonbon_detail_desktop.png`) });
+  }
+});
+
+test('admin can edit a bonbon and the public page follows', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'One admin edit is enough');
+  const email = process.env.ADMIN_E2E_EMAIL || 'admin@behonush.test';
+  const password = process.env.ADMIN_E2E_PASSWORD || (process.env.PLAYWRIGHT_BASE_URL ? '' : 'local-e2e-password-not-used');
+  test.skip(!password, 'Set ADMIN_E2E_PASSWORD to edit the live admin');
+
+  const marker = `nota-de-prueba-${Date.now()}`;
+  const probe = `${tmpdir()}/behonush-probe.png`;
+  writeFileSync(
+    probe,
+    Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  );
+
+  await page.goto('/admin/login');
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña').fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/admin\/productos/);
+
+  const row = page.locator('tr', { hasText: 'Merengue de café' });
+  await row.getByRole('link', { name: 'Editar' }).click();
+  await expect(page).toHaveURL(/\/admin\/productos\/.+/);
+  const editorUrl = page.url();
+  const description = page.locator('label.field', { hasText: 'Descripción' }).locator('textarea');
+  const price = page.locator('label.field', { hasText: 'Precio (euros)' }).locator('input');
+  await expect(description).toHaveValue(/merengue de café/i);
+  const originalDescription = await description.inputValue();
+  const originalPrice = await price.inputValue();
+  try {
+    await description.fill(`${originalDescription} ${marker}`);
+    await price.fill('1,50');
+    await page.locator('input[type="file"]').setInputFiles(probe);
+    await expect(page.locator('form img')).toHaveAttribute('src', /\/uploads\//);
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('Cambios guardados.')).toBeVisible();
+
+    await page.goto('/productos/bombon-merengue-cafe');
+    await expect(page.getByText(marker)).toBeVisible();
+    await expect(page.locator('.gallery-main img')).toHaveAttribute('src', /\/uploads\//);
+    await expect(page.getByRole('button', { name: 'Añadir a la cesta' })).toBeEnabled();
+  } finally {
+    await page.goto(editorUrl);
+    await expect(description).toBeVisible();
+    await description.fill(originalDescription);
+    await price.fill(originalPrice);
+    await page.locator('input[type="file"]').setInputFiles('/workspace/apps/web/public/products/bonbons/merengue-cafe.jpg');
+    await expect(page.locator('form img')).toHaveAttribute('src', /\/uploads\//);
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('Cambios guardados.')).toBeVisible();
+  }
+
+  await page.goto('/productos/bombon-merengue-cafe');
+  await expect(page.getByText(marker)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Precio próximamente' })).toBeDisabled();
 });
 
 test('cart stays in the header at 320px and the menu opens beside it', async ({ page }) => {

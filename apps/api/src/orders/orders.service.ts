@@ -36,6 +36,9 @@ export class OrdersService {
         const fallbackName = product ? (pickLocale(product.translations, locale)?.name ?? slug) : slug;
         if (!product) throw new BadRequestException(`«${slug}» ya no está disponible`);
         if (quantity > 20) throw new BadRequestException('Cantidad no válida');
+        if (product.priceCents < 1) {
+          throw new BadRequestException(`«${fallbackName}» todavía no tiene precio`);
+        }
         if (product.stock < quantity) {
           throw new BadRequestException(
             product.stock < 1

@@ -80,6 +80,10 @@ export class ProductsService {
         continue;
       }
       const name = pickLocale(product.translations, locale)?.name ?? slug;
+      if (product.priceCents < 1) {
+        warnings.push(`«${name}» todavía no tiene precio`);
+        continue;
+      }
       if (product.stock < quantity) {
         warnings.push(
           product.stock < 1
@@ -117,6 +121,7 @@ export class ProductsService {
     return products.map((product) => ({
       ...this.toPublic(product, defaultLocale()),
       active: product.active,
+      draft: product.draft,
       categoryId: product.categoryId,
       sortOrder: product.sortOrder,
       translations: product.translations,
@@ -128,6 +133,7 @@ export class ProductsService {
     return {
       ...this.toPublic(product, defaultLocale()),
       active: product.active,
+      draft: product.draft,
       categoryId: product.categoryId,
       sortOrder: product.sortOrder,
       translations: product.translations,
@@ -150,6 +156,7 @@ export class ProductsService {
         active: dto.active ?? true,
         featured: dto.featured ?? false,
         isExample: dto.isExample ?? false,
+        draft: dto.draft ?? false,
         sortOrder: dto.sortOrder ?? 0,
         translations: {
           create: {
@@ -185,6 +192,7 @@ export class ProductsService {
         active: dto.active ?? existing.active,
         featured: dto.featured ?? existing.featured,
         isExample: dto.isExample ?? existing.isExample,
+        draft: dto.draft ?? existing.draft,
         sortOrder: dto.sortOrder ?? existing.sortOrder,
         ...(dto.imageUrl ? { imagePath: this.normalizeImage(dto.imageUrl) } : {}),
       },

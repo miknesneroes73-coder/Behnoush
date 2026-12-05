@@ -55,6 +55,7 @@ model Product {
   gallery      String               @default("")
   active       Boolean              @default(true)
   isExample    Boolean              @default(false)
+  draft        Boolean              @default(false)
   weightGrams  Int?
   cocoaPercent Int?
   featured     Boolean              @default(false)

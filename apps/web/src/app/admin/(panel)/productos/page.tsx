@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useAdmin } from '@/components/admin-shell';
 import { Button } from '@/components/ui/button';
 import { browserApi } from '@/lib/api';
-import { formatEuro } from '@/lib/format';
+import { formatPriceLabel } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import type { Category, Product } from '@/lib/types';
 
@@ -70,10 +70,11 @@ export default function AdminProductsPage() {
                 <div>
                   {product.category.name}
                   {product.isExample ? ` · ${t('admin.example')}` : ''}
+                  {product.draft ? ` · ${t('admin.draft')}` : ''}
                   {product.active === false ? ' · oculto' : ''}
                 </div>
               </td>
-              <td>{formatEuro(product.priceCents)}</td>
+              <td>{formatPriceLabel(product.priceCents)}</td>
               <td>{product.stock}</td>
               <td>
                 <Link href={`/admin/productos/${product.id}`}>Editar</Link>

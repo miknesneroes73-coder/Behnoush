@@ -1,4 +1,4 @@
-export const CATALOG_VERSION = 'benush-live-2';
+export const CATALOG_VERSION = 'benush-bonbons-1';
 
 const boxFlavors = [
   'Baileys |Un cremoso ganache de chocolate leche y Baileys',
@@ -100,10 +100,62 @@ export const contentEs: Record<string, string> = {
 
 export const categories = [
   { slug: 'cajas-de-bombones', name: 'Cajas de bombones', description: 'Selecciones de bombones Benush.', sortOrder: 0 },
+  { slug: 'bombones', name: 'Bombones', description: 'Piezas sueltas. El precio por unidad no está publicado en benush.es.', sortOrder: 1 },
 ];
 
 const petiteFlavors = ['Baileys', 'Framboise', 'Java', 'Mysteri'];
 const miniFlavors = ['Baileys', 'Pasión'];
+const bonbonAllergens = 'Puede contener trazas de leche, frutos de cáscara, cacahuetes, sésamo, huevo y mostaza.';
+
+function bonbon(slug: string, name: string, filling: string, chocolate: string, draft: boolean) {
+  return {
+    slug: `bombon-${slug}`,
+    category: 'bombones',
+    priceCents: 0,
+    stock: 20,
+    weightGrams: null as number | null,
+    cocoaPercent: null as number | null,
+    featured: false,
+    isExample: false,
+    draft,
+    image: `/products/bonbons/${slug}.jpg`,
+    name,
+    description: chocolate ? `${filling} ${chocolate}` : filling,
+    story: conservation,
+    ingredients: '',
+    allergens: bonbonAllergens,
+  };
+}
+
+const bonbons = [
+  bonbon('baileys', 'Baileys', 'Relleno de ganache cremoso de chocolate con leche y Baileys.', 'Chocolate con leche.', false),
+  bonbon('pasion', 'Pasión', 'Ganache puro hecho con granos de cacao de Brasil, aromatizado con pulpa de maracuyá, recubierto de chocolate negro.', 'Chocolate negro.', false),
+  bonbon('madagascar', 'Madagascar', 'Suave ganache hecho con chocolate blanco y vainilla de Madagascar, recubierto de chocolate negro.', 'Ganache de chocolate blanco. Cobertura de chocolate negro.', false),
+  bonbon('plaisir', 'Plaisir', 'Cremoso de caramelo con flor de sal, recubierto de chocolate negro.', 'Cobertura de chocolate negro.', false),
+  bonbon('framboise', 'Framboise', 'Puro ganache con granos de cacao de Madagascar, aromatizado con pulpa de frambuesa, recubierto de chocolate negro.', 'Cobertura de chocolate negro.', false),
+  bonbon('java', 'Java', 'Ganache cremoso de chocolate con leche de Java, con notas de caramelo y frutas amarillas, recubierto de chocolate negro.', 'Ganache de chocolate con leche. Cobertura de chocolate negro.', false),
+  bonbon('frutti', 'Frutti', 'Ganache con pulpa de arándanos, recubierto de chocolate negro.', 'Cobertura de chocolate negro.', false),
+  bonbon('nougat', 'Nougat', 'Praliné de avellana de Piamonte, recubierto de chocolate negro.', 'Cobertura de chocolate negro.', false),
+  bonbon('mysteri', 'Mysteri', 'Ganache fondant aromatizado con pulpa de limón, recubierto de chocolate negro.', 'Cobertura de chocolate negro.', false),
+  bonbon('sao', 'Sao', 'Ganache con granos de cacao de São Tomé, aromatizado con vainilla, recubierto de chocolate negro y polvo de cacao.', 'Cobertura de chocolate negro.', false),
+  bonbon('pistacho', 'Pistacho', 'Praliné de pistacho iraní con un ligero toque de sal, recubierto de chocolate negro y trozos de pistacho.', 'Cobertura de chocolate negro.', false),
+  bonbon('frambuesa', 'Frambuesa', 'Crema de yogur aromatizada con pulpa de frambuesa, recubierta de chocolate negro.', 'Cobertura de chocolate negro.', false),
+  bonbon('gianduja', 'Gianduja', 'Gianduja cremoso de 70 % avellana, recubierto de chocolate negro.', 'Cobertura de chocolate negro.', false),
+  bonbon('gold', 'Gold', 'Ganache cremoso de chocolate con leche y caramelo salado, recubierto de chocolate negro.', 'Ganache de chocolate con leche. Cobertura de chocolate negro.', false),
+  bonbon('cereza', 'Cereza', 'Ganache con granos de cacao de Cuba 70 %, aromatizado con cereza, recubierto de chocolate negro.', 'Cobertura de chocolate negro.', false),
+  bonbon('merengue-cafe', 'Merengue de café', 'Una suave merengue de café con crujiente de chocolate, recubierto de chocolate negro.', 'Cobertura de chocolate negro.', true),
+  bonbon('merengue-vainilla-fresa', 'Merengue de vainilla y fresa', 'Una suave merengue de vainilla de Madagascar y fresas con crujiente de chocolate, recubierto de chocolate negro.', 'Cobertura de chocolate negro.', true),
+  bonbon('merengue-frambuesa', 'Merengue de frambuesa', 'Una suave merengue de vainilla con frambuesa liofilizada y crujiente de chocolate, recubierto de chocolate negro.', 'Cobertura de chocolate negro.', true),
+  bonbon('merengue-vainilla', 'Merengue de vainilla', 'Una suave merengue de vainilla de Madagascar con crujiente de chocolate, recubierto de chocolate negro.', 'Cobertura de chocolate negro.', true),
+  bonbon('mandarina-yuzu', 'Mandarina y yuzu', 'Ganache cítrica con mandarina y yuzu, fresca, ligeramente ácida y muy aromática.', '', true),
+  bonbon('praline-cacahuete', 'Praliné de cacahuete', 'Praliné de cacahuete con caramelo, textura cremosa y sabor tostado con dulzor equilibrado.', '', true),
+  bonbon('praline-pistacho', 'Praliné de pistacho', 'Praliné de pistacho iraní, intenso, con notas tostadas y textura suave.', '', true),
+  bonbon('manzana-canela', 'Manzana y canela', 'Ganache de manzana con canela, perfil dulce y especiado con acidez ligera.', '', true),
+  bonbon('caramelo-flor-de-sal', 'Caramelo con flor de sal', 'Caramelo suave con flor de sal, dulce con contraste salino y textura fluida.', '', true),
+  bonbon('millo', 'Millo tostado', 'Millo tostado, sabor profundo y ligeramente ahumado con textura crujiente.', '', true),
+  bonbon('flor-de-lila', 'Flor de lila', 'Ganache infusionada con flor de lila, perfil floral suave y delicado.', '', true),
+  bonbon('cereza-amarena', 'Cereza amarena y frambuesa', 'Ganache de cereza amarena y frambuesa, afrutado, con buena acidez y final intenso.', '', true),
+];
 
 export const products = [
   {
@@ -115,6 +167,7 @@ export const products = [
     cocoaPercent: null as number | null,
     featured: true,
     isExample: false,
+    draft: false,
     image: '/products/grand.jpg',
     name: 'Grand | Selección de 48 bombones',
     description: `Caja de 48 bombones. Selección de las mejores elaboraciones de Benush. Ideal para regalo.\n\n${inThisBox(['Baileys', 'Pasión', 'Madagascar', 'Plaisir', 'Framboise', 'Java', 'Frutti', 'Nougat', 'Mysteri'])}`,
@@ -131,6 +184,7 @@ export const products = [
     cocoaPercent: null,
     featured: true,
     isExample: false,
+    draft: false,
     image: '/products/monde.jpg',
     name: 'Monde | Selección de 25 Bombones',
     description: `Caja de 25 bombones. Una selección de las mejores elaboraciones de Benush. Ideal para regalar.\n\n${inThisBox(['Baileys', 'Pasión', 'Madagascar', 'Plaisir', 'Framboise', 'Java', 'Frutti', 'Nougat', 'Mysteri'])}`,
@@ -147,6 +201,7 @@ export const products = [
     cocoaPercent: null,
     featured: true,
     isExample: false,
+    draft: false,
     image: '/products/sensation.jpg',
     name: 'Sensation | Selección de 16 Bombones',
     description: `Caja de 16 bombones. Una selección de las mejores elaboraciones de Benush. Ideal para regalar.\n\n${inThisBox(['Baileys', 'Pasión', 'Madagascar', 'Plaisir', 'Framboise', 'Java', 'Frutti', 'Nougat', 'Mysteri'])}`,
@@ -163,6 +218,7 @@ export const products = [
     cocoaPercent: null,
     featured: true,
     isExample: false,
+    draft: false,
     image: '/products/la-petite.jpg',
     name: 'La Petite | 4 Chocolates',
     description: `Caja de 4 bombones, una selección de diferentes sabores. Para dar las gracias. Ideal para regalar.\n\n${inThisBox(petiteFlavors)}`,
@@ -180,6 +236,7 @@ export const products = [
     cocoaPercent: null,
     featured: true,
     isExample: false,
+    draft: false,
     image: '/products/signature.jpg',
     name: 'Signature | 9 Chocolates',
     description: `Caja de 9 bombones. Una selección de nuestros bombones emblema. Ideal para regalo.\n\n${inThisBox(['Baileys', 'Pasión', 'Madagascar', 'Plaisir', 'Framboise', 'Java', 'Frutti', 'Nougat', 'Mysteri'])}`,
@@ -196,6 +253,7 @@ export const products = [
     cocoaPercent: null,
     featured: true,
     isExample: false,
+    draft: false,
     image: '/products/mini.jpg',
     name: 'Mini | 2 Chocolates',
     description: `Caja de 2 bombones. Un elegante y dulce detalle. Ideal para eventos.\n\n${inThisBox(miniFlavors)}`,
@@ -204,4 +262,5 @@ export const products = [
       'Chocolate negro (pasta de cacao, azúcar, manteca de cacao, emulgente: lecitina de soja, vainilla natural), chocolate blanco (azúcar, manteca de cacao, leche en polvo, emulgente: lecitina de soja, vainilla natural), mantequilla (leche), azúcar, jarabe de glucosa, preparados de frutas (maracuyá, limón), café, whiskey. Acidulante: ácido cítrico (E330). Colorantes: E170, E153, E172.',
     allergens: 'Puede contener trazas de otros frutos de cáscara, cacahuetes, sésamo, huevo y mostaza.',
   },
+  ...bonbons,
 ];

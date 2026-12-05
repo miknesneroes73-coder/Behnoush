@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { AddToCart } from '@/components/add-to-cart';
 import { ProductCard } from '@/components/product-card';
 import { ApiError, serverGet } from '@/lib/api';
-import { formatEuro } from '@/lib/format';
+import { formatPriceLabel } from '@/lib/format';
 import type { Product } from '@/lib/types';
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -37,7 +37,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </p>
           <h1>{product.name}</h1>
           <div className="detail-price">
-            {formatEuro(product.priceCents)} {product.isExample ? <small>precio de ejemplo</small> : null}
+            {formatPriceLabel(product.priceCents)} {product.isExample ? <small>precio de ejemplo</small> : null}
           </div>
           <p>{product.description}</p>
           <dl className="facts">
@@ -60,7 +60,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               </>
             ) : null}
           </dl>
-          <AddToCart slug={product.slug} stock={product.stock} />
+          <AddToCart slug={product.slug} stock={product.stock} priceCents={product.priceCents} />
           <p className="muted" style={{ marginTop: '1rem', fontSize: '0.88rem' }}>
             Envío a Canarias y a la Península, o recogida en tienda. Los plazos se confirman al pagar.
           </p>

@@ -117,6 +117,10 @@ export class UpsertProductDto {
   isExample?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  draft?: boolean;
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   sortOrder?: number;

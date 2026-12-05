@@ -23,6 +23,7 @@ const empty = {
   active: true,
   featured: false,
   isExample: true,
+  draft: false,
   imagePath: '',
 };
 
@@ -59,6 +60,7 @@ export function ProductEditor({ id }: { id?: string }) {
           active: product.active !== false,
           featured: product.featured,
           isExample: product.isExample,
+          draft: Boolean(product.draft),
           imagePath: product.imagePath,
         });
       })
@@ -85,6 +87,7 @@ export function ProductEditor({ id }: { id?: string }) {
         active: form.active,
         featured: form.featured,
         isExample: form.isExample,
+        draft: form.draft,
         imageUrl: form.imagePath.startsWith('http') || form.imagePath.startsWith('/uploads/') ? form.imagePath : undefined,
       };
       const product = await browserApi<Product>(id ? `/api/admin/products/${id}` : '/api/admin/products', {
@@ -147,6 +150,7 @@ export function ProductEditor({ id }: { id?: string }) {
         <label className="field">
           <span>{t('admin.price')}</span>
           <input required value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} />
+          <small className="muted">0 deja el producto visible con «Precio próximamente» y sin botón de compra.</small>
         </label>
         <label className="field">
           <span>{t('admin.stock')}</span>
@@ -183,6 +187,10 @@ export function ProductEditor({ id }: { id?: string }) {
         <label className="check">
           <input type="checkbox" checked={form.isExample} onChange={(event) => setForm({ ...form, isExample: event.target.checked })} />
           {t('admin.example')}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={form.draft} onChange={(event) => setForm({ ...form, draft: event.target.checked })} />
+          {t('admin.draft')} (solo en administración)
         </label>
         <label className="field">
           <span>URL de la imagen</span>
