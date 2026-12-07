@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useCart } from '@/components/cart';
 import type { ShopContent } from '@/lib/types';
 
@@ -15,32 +15,73 @@ export function SiteHeader({ content }: { content: ShopContent }) {
   const pathname = usePathname();
   const { count, ready } = useCart();
   const [open, setOpen] = useState(false);
+  const menuId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const current = (href: string) => (pathname === href ? 'page' : undefined);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    }
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
 
   return (
     <>
       {content.example_banner ? (
         <div className="mock-banner">{content.example_banner}</div>
       ) : null}
-      <header className={open ? 'site-header open' : 'site-header'}>
+      <header className="site-header">
         <div className="wrap header-inner">
           <Link className="brand" href="/" onClick={() => setOpen(false)}>
             <img src="/brand/logo.jpg" alt={content.shop_name ? `${content.shop_name} ${content.brand_tag || ''}`.trim() : 'Benush Chocolatière'} />
           </Link>
-          <nav className="site-nav" aria-label="Principal">
-            <Link href="/" aria-current={current('/')} onClick={() => setOpen(false)}>
-              Inicio
-            </Link>
-            <Link href="/productos" aria-current={current('/productos')} onClick={() => setOpen(false)}>
-              Tienda
-            </Link>
-            <Link href="/#cocina" onClick={() => setOpen(false)}>
-              La casa
-            </Link>
-            <Link href="/contacto" aria-current={current('/contacto')} onClick={() => setOpen(false)}>
-              Contacto
-            </Link>
-          </nav>
+          <div className="nav-menu" ref={rootRef}>
+            <button
+              ref={buttonRef}
+              className="nav-toggle"
+              type="button"
+              aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
+              aria-expanded={open}
+              aria-controls={menuId}
+              aria-haspopup="true"
+              onClick={() => setOpen((value) => !value)}
+            >
+              <span className="nav-toggle-icon" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <span className="nav-toggle-label">Menú</span>
+            </button>
+            <nav id={menuId} className={open ? 'site-nav is-open' : 'site-nav'} aria-label="Principal" aria-hidden={!open}>
+              <Link href="/" aria-current={current('/')} onClick={() => setOpen(false)}>
+                Inicio
+              </Link>
+              <Link href="/productos" aria-current={current('/productos')} onClick={() => setOpen(false)}>
+                Tienda
+              </Link>
+              <Link href="/#cocina" onClick={() => setOpen(false)}>
+                La casa
+              </Link>
+              <Link href="/contacto" aria-current={current('/contacto')} onClick={() => setOpen(false)}>
+                Contacto
+              </Link>
+            </nav>
+          </div>
           <Link
             className="cart-link"
             href="/carrito"
@@ -55,17 +96,6 @@ export function SiteHeader({ content }: { content: ShopContent }) {
             <span className="cart-label">Carrito</span>
             <span className="badge">{count}</span>
           </Link>
-          <button
-            className="nav-toggle"
-            type="button"
-            aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
-            aria-expanded={open}
-            onClick={() => setOpen((value) => !value)}
-          >
-            <span />
-            <span />
-            <span />
-          </button>
         </div>
       </header>
       {content.promo_line ? (

@@ -73,7 +73,10 @@ test('home, catalogue, contact and admin login load', async ({ page }, testInfo)
   await page.goto('/productos');
   await expect(page.getByRole('heading', { name: 'Cajas de bombones' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Grand/ })).toBeVisible();
-  await expect(page.locator('a.filter-btn[href="/productos?categoria=bombones"]')).toBeVisible();
+  await page.getByRole('button', { name: /Categoría/ }).click();
+  await expect(page.locator('a[href="/productos?categoria=bombones"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('a[href="/productos?categoria=bombones"]')).toBeHidden();
   await expect(page.getByText(/84,00/).first()).toBeVisible();
   await page.locator('.product-grid').scrollIntoViewIfNeeded();
   if (testInfo.project.name === 'chromium-desktop') {
@@ -92,7 +95,10 @@ test('home, catalogue, contact and admin login load', async ({ page }, testInfo)
 
 test('individual bonbons are visible but not for sale until a price is set', async ({ page }, testInfo) => {
   await page.goto('/productos?categoria=bombones');
+  await expect(page.getByRole('button', { name: 'Categoría: Bombones' })).toHaveAttribute('aria-expanded', 'false');
+  await page.getByRole('button', { name: 'Categoría: Bombones' }).click();
   await expect(page.locator('a.filter-btn.is-on', { hasText: 'Bombones' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('link', { name: /Baileys/ })).toBeVisible();
   await expect(page.getByText('Precio próximamente').first()).toBeVisible();
   const prefix = process.env.PLAYWRIGHT_BASE_URL ? 'live_' : 'local_';
@@ -168,6 +174,43 @@ test('admin can edit a bonbon and the public page follows', async ({ page }, tes
   await page.goto('/productos/bombon-merengue-cafe');
   await expect(page.getByText(marker)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Precio próximamente' })).toBeDisabled();
+});
+
+test('header and category menus open as dropdowns', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'Screenshots are taken once at 1280 and 390');
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const folder = viewport.width === 1280 ? 'desktop' : 'mobile';
+    await page.goto('/');
+    const menu = page.getByRole('button', { name: /menú/i });
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('navigation', { name: 'Principal' })).toBeHidden();
+    await expectFullyInViewport(cartLink(page), page);
+    if (viewport.width === 1280 || viewport.width === 390) {
+      mkdirSync(screenshotDir, { recursive: true });
+      await page.screenshot({ path: path.join(screenshotDir, `dropdown_home_${folder}_closed.png`) });
+    }
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Tienda' })).toBeVisible();
+    await expectFullyInViewport(cartLink(page), page);
+    await page.screenshot({ path: path.join(screenshotDir, `dropdown_home_${folder}_open.png`) });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('navigation', { name: 'Principal' })).toBeHidden();
+
+    await page.goto('/productos');
+    const categories = page.getByRole('button', { name: /Categoría/ });
+    await expect(categories).toHaveAttribute('aria-expanded', 'false');
+    await page.screenshot({ path: path.join(screenshotDir, `dropdown_products_${folder}_closed.png`) });
+    await categories.click();
+    await expect(page.getByRole('link', { name: 'Bombones', exact: true })).toBeVisible();
+    await page.screenshot({ path: path.join(screenshotDir, `dropdown_products_${folder}_open.png`) });
+    await page.getByRole('heading', { name: 'Cajas de bombones' }).click();
+    await expect(page.getByRole('link', { name: 'Bombones', exact: true })).toBeHidden();
+  }
 });
 
 test('cart stays in the header at 320px and the menu opens beside it', async ({ page }) => {
