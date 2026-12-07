@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CategoryMenu } from '@/components/category-menu';
 import { ProductCard } from '@/components/product-card';
 import { getContent, serverGet } from '@/lib/api';
 import type { Category, Product } from '@/lib/types';
@@ -29,20 +29,7 @@ export default async function ProductsPage({
       </section>
       <section style={{ paddingBottom: '4.5rem' }}>
         <div className="wrap">
-          <div className="filters" role="toolbar" aria-label="Filtrar por categoría">
-            <Link className={!categoria ? 'filter-btn is-on' : 'filter-btn'} href="/productos">
-              Todos
-            </Link>
-            {categories.map((category) => (
-              <Link
-                key={category.id}
-                className={categoria === category.slug ? 'filter-btn is-on' : 'filter-btn'}
-                href={`/productos?categoria=${category.slug}`}
-              >
-                {category.name}
-              </Link>
-            ))}
-          </div>
+          <CategoryMenu categories={categories} current={categoria} />
           {products.length === 0 ? (
             <p>No hay chocolates en esta categoría.</p>
           ) : (
