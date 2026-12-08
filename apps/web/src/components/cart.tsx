@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 export type CartItem = { slug: string; quantity: number };
 
@@ -10,28 +10,38 @@ type CartContextValue = {
   ready: boolean;
   add: (slug: string, quantity?: number) => void;
   setQuantity: (slug: string, quantity: number) => void;
+  adjust: (slug: string, delta: number, max?: number) => void;
   remove: (slug: string) => void;
   clear: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = 'behonush-cart';
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function storedItems(raw: string | null): CartItem[] {
+  if (!raw) return [];
+  const parsed = JSON.parse(raw) as CartItem[];
+  if (!Array.isArray(parsed)) return [];
+  return parsed.flatMap((item) => {
+    const quantity = Math.floor(Number(item?.quantity));
+    if (!item || !SLUG.test(item.slug) || !Number.isInteger(quantity) || quantity < 1) return [];
+    return [{ slug: item.slug, quantity: Math.min(20, quantity) }];
+  });
+}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
+  const mutated = useRef(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as CartItem[];
-        if (Array.isArray(parsed)) {
-          setItems(parsed.filter((item) => item.slug && item.quantity > 0));
-        }
+    if (!mutated.current) {
+      try {
+        setItems(storedItems(localStorage.getItem(STORAGE_KEY)));
+      } catch {
+        setItems([]);
       }
-    } catch {
-      setItems([]);
     }
     setReady(true);
   }, []);
@@ -40,31 +50,66 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (ready) localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items, ready]);
 
+  const add = useCallback((slug: string, quantity = 1) => {
+    mutated.current = true;
+    const incoming = Math.min(20, Math.max(1, Math.floor(quantity)));
+    setItems((current) => {
+      const existing = current.find((item) => item.slug === slug);
+      if (!existing) return [...current, { slug, quantity: incoming }];
+      return current.map((item) =>
+        item.slug === slug ? { ...item, quantity: Math.min(20, item.quantity + incoming) } : item,
+      );
+    });
+  }, []);
+
+  const setQuantity = useCallback((slug: string, quantity: number) => {
+    mutated.current = true;
+    const next = Math.floor(Number(quantity));
+    setItems((current) => {
+      if (!Number.isInteger(next) || next < 1) return current.filter((item) => item.slug !== slug);
+      const capped = Math.min(20, next);
+      if (!current.some((item) => item.slug === slug)) return [...current, { slug, quantity: capped }];
+      return current.map((item) => (item.slug === slug ? { ...item, quantity: capped } : item));
+    });
+  }, []);
+
+  const adjust = useCallback((slug: string, delta: number, max = 20) => {
+    mutated.current = true;
+    const ceiling = Math.min(20, Math.max(0, Math.floor(max)));
+    setItems((current) => {
+      const existing = current.find((item) => item.slug === slug);
+      const currentQty = existing?.quantity ?? 0;
+      const next = currentQty + delta;
+      if (next < 1) return current.filter((item) => item.slug !== slug);
+      if (delta > 0 && (ceiling < 1 || next > ceiling)) return current;
+      const quantity = Math.min(20, delta > 0 ? Math.min(ceiling, next) : next);
+      if (!existing) return [...current, { slug, quantity }];
+      return current.map((item) => (item.slug === slug ? { ...item, quantity } : item));
+    });
+  }, []);
+
+  const remove = useCallback((slug: string) => {
+    mutated.current = true;
+    setItems((current) => current.filter((item) => item.slug !== slug));
+  }, []);
+
+  const clear = useCallback(() => {
+    mutated.current = true;
+    setItems([]);
+  }, []);
+
   const value = useMemo<CartContextValue>(
     () => ({
       items,
       count: items.reduce((sum, item) => sum + item.quantity, 0),
       ready,
-      add: (slug, quantity = 1) => {
-        setItems((current) => {
-          const existing = current.find((item) => item.slug === slug);
-          if (!existing) return [...current, { slug, quantity: Math.min(20, quantity) }];
-          return current.map((item) =>
-            item.slug === slug ? { ...item, quantity: Math.min(20, item.quantity + quantity) } : item,
-          );
-        });
-      },
-      setQuantity: (slug, quantity) => {
-        setItems((current) =>
-          quantity < 1
-            ? current.filter((item) => item.slug !== slug)
-            : current.map((item) => (item.slug === slug ? { ...item, quantity: Math.min(20, quantity) } : item)),
-        );
-      },
-      remove: (slug) => setItems((current) => current.filter((item) => item.slug !== slug)),
-      clear: () => setItems([]),
+      add,
+      setQuantity,
+      adjust,
+      remove,
+      clear,
     }),
-    [items, ready],
+    [items, ready, add, setQuantity, adjust, remove, clear],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
@@ -74,4 +119,8 @@ export function useCart() {
   const value = useContext(CartContext);
   if (!value) throw new Error('useCart debe usarse dentro de CartProvider');
   return value;
+}
+
+export function quantityOf(items: CartItem[], slug: string) {
+  return items.find((item) => item.slug === slug)?.quantity ?? 0;
 }

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCart } from '@/components/cart';
 import { browserApi } from '@/lib/api';
 import { formatEuro } from '@/lib/format';
@@ -20,6 +20,7 @@ export default function CheckoutPage() {
   const [delivery, setDelivery] = useState<'shipping' | 'pickup'>('shipping');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const quoteRequest = useRef(0);
   const [form, setForm] = useState({
     customerName: '',
     email: '',
@@ -44,9 +45,16 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (!ready || items.length === 0) return;
+    const request = ++quoteRequest.current;
     browserApi<{ items: QuoteItem[]; subtotalCents: number }>('/api/cart/quote', { method: 'POST', json: { items } })
-      .then(setQuote)
-      .catch((reason: Error) => setError(reason.message));
+      .then((result) => {
+        if (request !== quoteRequest.current) return;
+        setQuote(result);
+      })
+      .catch((reason: Error) => {
+        if (request !== quoteRequest.current) return;
+        setError(reason.message);
+      });
   }, [items, ready]);
 
   async function submit(event: React.FormEvent) {
@@ -97,7 +105,18 @@ export default function CheckoutPage() {
   }
 
   const shipping = delivery === 'shipping' ? Number(content?.shipping_cents || 0) : 0;
-  const subtotal = quote?.subtotalCents ?? 0;
+  const quoted = new Map((quote?.items ?? []).map((item) => [item.slug, item]));
+  const rows = items.map((item) => {
+    const priced = quoted.get(item.slug);
+    const unitPriceCents = priced?.unitPriceCents ?? 0;
+    return {
+      slug: item.slug,
+      name: priced?.name ?? item.slug,
+      quantity: item.quantity,
+      lineCents: unitPriceCents * item.quantity,
+    };
+  });
+  const subtotal = quote ? rows.reduce((sum, row) => sum + row.lineCents, 0) : 0;
   const pickupLine = [content?.contact_street, content?.contact_locality].filter(Boolean).join(', ');
 
   return (
@@ -215,7 +234,7 @@ export default function CheckoutPage() {
         </form>
         <aside className="summary">
           <h2>Tu pedido</h2>
-          {quote?.items.map((item) => (
+          {rows.map((item) => (
             <div className="row" key={item.slug}>
               <span>{item.name} × {item.quantity}</span>
               <span>{formatEuro(item.lineCents)}</span>

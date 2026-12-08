@@ -30,11 +30,11 @@ async function expectFullyInViewport(locator: Locator, page: Page) {
 async function addFirstInStockProduct(page: Page) {
   await page.goto('/productos');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  const cards = page.locator('a.product-card');
+  const cards = page.locator('.product-card');
   const total = await cards.count();
   expect(total).toBeGreaterThan(0);
   for (let index = 0; index < total; index += 1) {
-    await cards.nth(index).click();
+    await cards.nth(index).locator('a').first().click();
     await expect(page).toHaveURL(/\/productos\/[^/?#]+$/);
     const add = page.getByRole('button', { name: 'Añadir a la cesta', exact: true });
     const soldOut = page.getByRole('button', { name: 'Agotado', exact: true });
@@ -165,7 +165,9 @@ test('admin can edit a bonbon and the public page follows', async ({ page }, tes
     await expect(description).toBeVisible();
     await description.fill(originalDescription);
     await price.fill(originalPrice);
-    await page.locator('input[type="file"]').setInputFiles('/workspace/apps/web/public/products/bonbons/merengue-cafe.jpg');
+    await page.locator('input[type="file"]').setInputFiles(
+      path.resolve(__dirname, '../../apps/web/public/products/bonbons/merengue-cafe.jpg'),
+    );
     await expect(page.locator('form img')).toHaveAttribute('src', /\/uploads\//);
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByText('Cambios guardados.')).toBeVisible();
@@ -290,4 +292,80 @@ test('adding a product updates the cart count and checkout lists payment methods
   await card.check();
   await expect(page.locator('.secure-box').getByText(/Pago seguro/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirmar pedido' })).toBeVisible();
+});
+
+test('plus and minus put the chosen quantity in the cart and recompute the total', async ({ page }) => {
+  const held: Array<() => void> = [];
+  let blockQuotes = false;
+  await page.route('**/api/cart/quote', async (route) => {
+    if (blockQuotes) await new Promise<void>((resolve) => held.push(resolve));
+    await route.continue();
+  });
+
+  const cart = cartLink(page);
+  await page.goto('/productos/mini-2-chocolates');
+  await expect(cart).toHaveAttribute('data-cart-ready', 'true');
+  const buy = page.locator('.buy-row');
+  await buy.getByRole('button', { name: 'Añadir uno' }).click();
+  await buy.getByRole('button', { name: 'Quitar uno' }).click();
+  await expect(buy.getByLabel('Unidades')).toHaveValue('0');
+  await expect(cart.locator('.badge')).toHaveText('0');
+  await buy.getByRole('button', { name: 'Añadir uno' }).click();
+  await buy.getByRole('button', { name: 'Añadir uno' }).click();
+  await expect(buy.getByLabel('Unidades')).toHaveValue('2');
+  await expect(cart.locator('.badge')).toHaveText('2');
+
+  await page.getByRole('link', { name: 'Ver el catálogo' }).click();
+  await expect(page).toHaveURL(/\/productos$/);
+  const grand = page.locator('.product-card').filter({ has: page.getByRole('heading', { name: /Grand/ }) });
+  await grand.getByRole('button', { name: 'Añadir uno' }).click();
+  await expect(grand.getByLabel('Unidades')).toHaveValue('1');
+  await expect(cart.locator('.badge')).toHaveText('3');
+
+  await cart.click();
+  await expect(page.getByRole('heading', { name: 'Tu cesta' })).toBeVisible();
+  const miniLine = page.locator('.cart-item').filter({ hasText: 'Mini' });
+  const grandLine = page.locator('.cart-item').filter({ hasText: 'Grand' });
+  await expect(miniLine.getByLabel('Unidades')).toHaveValue('2');
+  await expect(miniLine.locator('.line-price')).toHaveText(/17,00/);
+  await expect(grandLine.locator('.line-price')).toHaveText(/84,00/);
+  await expect(page.locator('.summary .total')).toHaveText(/101,00/);
+
+  blockQuotes = true;
+  try {
+    await grandLine.getByRole('button', { name: 'Añadir uno' }).click();
+    await grandLine.getByRole('button', { name: 'Añadir uno' }).click();
+    await expect(grandLine.getByLabel('Unidades')).toHaveValue('3');
+    await expect(grandLine.locator('.line-price')).toHaveText(/252,00/);
+    await expect(page.locator('.summary .total')).toHaveText(/269,00/);
+    await expect(cart.locator('.badge')).toHaveText('5');
+    await miniLine.getByRole('button', { name: 'Quitar uno' }).click();
+    await expect(miniLine.getByLabel('Unidades')).toHaveValue('1');
+    await expect(miniLine.locator('.line-price')).toHaveText(/8,50/);
+    await expect(page.locator('.summary .total')).toHaveText(/260,50/);
+    await expect(cart.locator('.badge')).toHaveText('4');
+  } finally {
+    blockQuotes = false;
+    held.splice(0).forEach((release) => release());
+  }
+});
+
+test('unpriced bonbons stay out of the cart when plus or minus is used', async ({ page }) => {
+  const cart = cartLink(page);
+  await page.goto('/productos?categoria=bombones');
+  await expect(cart).toHaveAttribute('data-cart-ready', 'true');
+  const card = page.locator('.product-card').filter({ has: page.getByRole('heading', { name: 'Baileys', exact: true }) });
+  await expect(card.getByRole('button', { name: 'Añadir uno' })).toBeDisabled();
+  await expect(card.getByRole('button', { name: 'Quitar uno' })).toBeDisabled();
+  await card.getByRole('button', { name: 'Añadir uno' }).click({ force: true });
+  await expect(cart.locator('.badge')).toHaveText('0');
+
+  await page.goto('/productos/bombon-baileys');
+  const buy = page.locator('.buy-row');
+  await expect(buy.getByRole('button', { name: 'Precio próximamente' })).toBeDisabled();
+  await expect(buy.getByRole('button', { name: 'Añadir uno' })).toBeDisabled();
+  await expect(buy.getByRole('button', { name: 'Quitar uno' })).toBeDisabled();
+  await buy.getByRole('button', { name: 'Añadir uno' }).click({ force: true });
+  await expect(buy.getByLabel('Unidades')).toHaveValue('0');
+  await expect(cart.locator('.badge')).toHaveText('0');
 });

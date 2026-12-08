@@ -1,48 +1,35 @@
 'use client';
 
-import { useState } from 'react';
-import { useCart } from '@/components/cart';
+import { quantityOf, useCart } from '@/components/cart';
+import { QuantityStepper } from '@/components/quantity-stepper';
 
 export function AddToCart({ slug, stock, priceCents }: { slug: string; stock: number; priceCents: number }) {
-  const { add } = useCart();
-  const [quantity, setQuantity] = useState(1);
-  const [added, setAdded] = useState(false);
+  const { items, adjust, setQuantity } = useCart();
+  const quantity = quantityOf(items, slug);
   const unpriced = priceCents <= 0;
   const disabled = unpriced || stock < 1;
+  const max = Math.min(20, Math.max(0, stock));
 
   return (
     <div className="buy-row">
-      <div className="qty" aria-label="Cantidad">
-        <button type="button" aria-label="Quitar uno" disabled={disabled} onClick={() => setQuantity((value) => Math.max(1, value - 1))}>
-          −
-        </button>
-        <input
-          type="number"
-          value={quantity}
-          min={1}
-          max={Math.max(1, Math.min(20, stock))}
-          aria-label="Unidades"
-          onChange={(event) => setQuantity(Math.max(1, Math.min(20, stock, Number(event.target.value) || 1)))}
-        />
-        <button
-          type="button"
-          aria-label="Añadir uno"
-          disabled={disabled}
-          onClick={() => setQuantity((value) => Math.min(stock, 20, value + 1))}
-        >
-          +
-        </button>
-      </div>
+      <QuantityStepper
+        label="Cantidad"
+        value={disabled ? 0 : quantity}
+        disabled={disabled}
+        plusDisabled={quantity >= max}
+        onDelta={(delta) => adjust(slug, delta, max)}
+        onValue={(next) => setQuantity(slug, Math.min(max, next))}
+      />
       <button
         className="btn btn-gold"
         type="button"
         disabled={disabled}
         onClick={() => {
-          add(slug, quantity);
-          setAdded(true);
+          if (disabled || quantity > 0) return;
+          adjust(slug, 1, max);
         }}
       >
-        {unpriced ? 'Precio próximamente' : stock < 1 ? 'Agotado' : added ? 'Añadido a la cesta' : 'Añadir a la cesta'}
+        {unpriced ? 'Precio próximamente' : stock < 1 ? 'Agotado' : quantity > 0 ? 'Añadido a la cesta' : 'Añadir a la cesta'}
       </button>
     </div>
   );
