@@ -153,7 +153,11 @@ test('admin can edit a bonbon and the public page follows', async ({ page }, tes
     await price.fill('1,50');
     await page.locator('input[type="file"]').setInputFiles(probe);
     await expect(page.locator('form img')).toHaveAttribute('src', /\/uploads\//);
+    const updatedProduct = page.waitForResponse(
+      (response) => response.url().includes('/api/admin/products/') && response.request().method() === 'PATCH',
+    );
     await page.getByRole('button', { name: 'Guardar' }).click();
+    expect((await updatedProduct).status()).toBe(200);
     await expect(page.getByText('Cambios guardados.')).toBeVisible();
 
     await page.goto('/productos/bombon-merengue-cafe');
@@ -169,7 +173,11 @@ test('admin can edit a bonbon and the public page follows', async ({ page }, tes
       path.resolve(__dirname, '../../apps/web/public/products/bonbons/merengue-cafe.jpg'),
     );
     await expect(page.locator('form img')).toHaveAttribute('src', /\/uploads\//);
+    const restoredProduct = page.waitForResponse(
+      (response) => response.url().includes('/api/admin/products/') && response.request().method() === 'PATCH',
+    );
     await page.getByRole('button', { name: 'Guardar' }).click();
+    expect((await restoredProduct).status()).toBe(200);
     await expect(page.getByText('Cambios guardados.')).toBeVisible();
   }
 

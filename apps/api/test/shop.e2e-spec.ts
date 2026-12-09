@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, rmSync } from 'node:fs';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -25,7 +25,9 @@ describe('Behonush', () => {
   beforeAll(async () => {
     rmSync('data/test.db', { force: true });
     rmSync('data/test.db-journal', { force: true });
-    execSync('pnpm exec prisma db push --schema prisma/.schema.active.prisma --skip-generate', {
+    mkdirSync('data', { recursive: true });
+    closeSync(openSync('data/test.db', 'a'));
+    execSync('node scripts/with-env.mjs prisma db push --schema prisma/.schema.active.prisma --skip-generate', {
       stdio: 'inherit',
       env: process.env,
     });
@@ -42,15 +44,15 @@ describe('Behonush', () => {
       .post('/api/cart/quote')
       .send({
         items: [
-          { slug: 'tableta-negra-70', quantity: 2 },
-          { slug: 'trufas-coco', quantity: 1 },
+          { slug: 'mini-2-chocolates', quantity: 2 },
+          { slug: 'signature-9-chocolates', quantity: 1 },
         ],
       })
       .expect(201);
 
-    expect(response.body.subtotalCents).toBe(790 * 2 + 1650);
+    expect(response.body.subtotalCents).toBe(850 * 2 + 2490);
     expect(response.body.totalCents).toBe(response.body.subtotalCents);
-    expect(response.body.items[0].unitPriceCents).toBe(790);
+    expect(response.body.items[0].unitPriceCents).toBe(850);
   });
 
   it('rechaza un precio enviado por el cliente', async () => {
@@ -69,11 +71,11 @@ describe('Behonush', () => {
   });
 
   it('crea un pedido con el precio de la base de datos y reserva el stock', async () => {
-    const before = await request(app.getHttpServer()).get('/api/products/trufas-coco').expect(200);
+    const before = await request(app.getHttpServer()).get('/api/products/mini-2-chocolates').expect(200);
     const response = await request(app.getHttpServer())
       .post('/api/orders')
       .send({
-        items: [{ slug: 'trufas-coco', quantity: 2 }],
+        items: [{ slug: 'mini-2-chocolates', quantity: 2 }],
         email: 'cliente@example.com',
         customerName: 'Cliente Ejemplo',
         addressLine: 'Calle del Cacao 12',
@@ -83,11 +85,11 @@ describe('Behonush', () => {
       })
       .expect(201);
 
-    expect(response.body.order.totalCents).toBe(1650 * 2);
+    expect(response.body.order.totalCents).toBe(850 * 2);
     expect(response.body.order.paymentStatus).toBe('pending');
     expect(response.body.payment.mode).toBe('mock');
     expect(response.body.payment.kind).toBe('mock');
-    const after = await request(app.getHttpServer()).get('/api/products/trufas-coco').expect(200);
+    const after = await request(app.getHttpServer()).get('/api/products/mini-2-chocolates').expect(200);
     expect(after.body.stock).toBe(before.body.stock - 2);
 
     const paid = await request(app.getHttpServer())
@@ -98,11 +100,11 @@ describe('Behonush', () => {
   });
 
   it('devuelve el stock si el pago con tarjeta de demostración se rechaza', async () => {
-    const before = await request(app.getHttpServer()).get('/api/products/tableta-negra-70').expect(200);
+    const before = await request(app.getHttpServer()).get('/api/products/signature-9-chocolates').expect(200);
     const response = await request(app.getHttpServer())
       .post('/api/orders')
       .send({
-        items: [{ slug: 'tableta-negra-70', quantity: 1 }],
+        items: [{ slug: 'signature-9-chocolates', quantity: 1 }],
         email: 'cliente@example.com',
         customerName: 'Cliente Ejemplo',
         addressLine: 'Calle del Cacao 12',
@@ -117,7 +119,7 @@ describe('Behonush', () => {
       .post('/api/payments/mock/complete')
       .send({ publicToken: response.body.order.publicToken, outcome: 'failed' })
       .expect(201);
-    const after = await request(app.getHttpServer()).get('/api/products/tableta-negra-70').expect(200);
+    const after = await request(app.getHttpServer()).get('/api/products/signature-9-chocolates').expect(200);
     expect(after.body.stock).toBe(before.body.stock);
   });
 
@@ -125,7 +127,7 @@ describe('Behonush', () => {
     const created = await request(app.getHttpServer())
       .post('/api/orders')
       .send({
-        items: [{ slug: 'caja-regalo-behonush', quantity: 1 }],
+        items: [{ slug: 'grand-seleccion-48-bombones', quantity: 1 }],
         email: 'regalo@example.com',
         customerName: 'Regalo Ejemplo',
         addressLine: 'Calle del Cacao 12',
@@ -138,7 +140,8 @@ describe('Behonush', () => {
     expect(created.body.order.paymentStatus).toBe('pending');
     expect(created.body.payment.kind).toBe('instructions');
     expect(created.body.payment.instructions.reference).toBe(created.body.order.number);
-    expect(created.body.payment.instructions.iban).toContain('ES00');
+    expect(created.body.payment.instructions.iban).toBe('');
+    expect(created.body.payment.instructions.accountHolder).toBe('Benush Chocolatiere, S.L.');
 
     await request(app.getHttpServer()).get('/api/admin/orders').expect(401);
     await request(app.getHttpServer())
@@ -224,7 +227,7 @@ describe('Behonush', () => {
     expect(content.body.contact_phone).toBe('+34 928 11 22 33');
 
     const products = await request(app.getHttpServer()).get('/api/admin/products').set('Cookie', cookie).expect(200);
-    const product = products.body.find((item: { slug: string }) => item.slug === 'bombones-pintados');
+    const product = products.body.find((item: { slug: string }) => item.slug === 'grand-seleccion-48-bombones');
     const png = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
       'base64',
@@ -254,7 +257,7 @@ describe('Behonush', () => {
     expect(linked.body.description).toBe('Descripción editada en la prueba');
     expect(linked.body.priceCents).toBe(2700);
 
-    const pub = await request(app.getHttpServer()).get('/api/products/bombones-pintados').expect(200);
+    const pub = await request(app.getHttpServer()).get('/api/products/grand-seleccion-48-bombones').expect(200);
     expect(pub.body.description).toBe('Descripción editada en la prueba');
     expect(pub.body.priceCents).toBe(2700);
     expect(pub.body.imagePath).toBe('https://example.com/bombon.jpg');

@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import type { Request, Response } from 'express';
-import { PrismaService } from '../prisma/prisma.service';
+import { AdminDao } from '../prisma/dao/data-access.dao';
 
 export const ADMIN_COOKIE = 'behonush_admin';
 const SESSION_MS = 1000 * 60 * 60 * 12;
@@ -18,7 +18,7 @@ export type AdminRequestUser = {
 export class AuthService {
   private dummyHash = bcrypt.hashSync('behonush-dummy-password', 10);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly adminDao: AdminDao) {}
 
   hashToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
@@ -26,7 +26,7 @@ export class AuthService {
 
   async login(email: string, password: string, res: Response, req?: Request): Promise<{ email: string; csrfToken: string }> {
     const normalized = email.trim().toLowerCase();
-    const user = await this.prisma.adminUser.findUnique({ where: { email: normalized } });
+    const user = await this.adminDao.findAdminByEmail(normalized);
     const hash = user?.passwordHash ?? this.dummyHash;
     const matches = await bcrypt.compare(password, hash);
     if (!user || !matches) {
@@ -35,13 +35,11 @@ export class AuthService {
 
     const token = randomBytes(32).toString('hex');
     const csrfToken = randomBytes(32).toString('hex');
-    await this.prisma.adminSession.create({
-      data: {
+    await this.adminDao.createSession({
         userId: user.id,
         tokenHash: this.hashToken(token),
         csrfToken,
         expiresAt: new Date(Date.now() + SESSION_MS),
-      },
     });
     this.setCookie(res, token, req);
     return { email: user.email, csrfToken };
@@ -49,13 +47,10 @@ export class AuthService {
 
   async userFromToken(token: string | undefined): Promise<AdminRequestUser | null> {
     if (!token) return null;
-    const session = await this.prisma.adminSession.findUnique({
-      where: { tokenHash: this.hashToken(token) },
-      include: { user: true },
-    });
+    const session = await this.adminDao.findSessionByToken(this.hashToken(token));
     if (!session || session.expiresAt.getTime() < Date.now()) {
       if (session) {
-        await this.prisma.adminSession.delete({ where: { id: session.id } }).catch(() => undefined);
+        await this.adminDao.deleteSession(session.id).catch(() => undefined);
       }
       return null;
     }
@@ -69,7 +64,7 @@ export class AuthService {
 
   async logout(sessionId: string | undefined, res: Response): Promise<void> {
     if (sessionId) {
-      await this.prisma.adminSession.delete({ where: { id: sessionId } }).catch(() => undefined);
+      await this.adminDao.deleteSession(sessionId).catch(() => undefined);
     }
     res.clearCookie(ADMIN_COOKIE, this.cookieOptions());
   }

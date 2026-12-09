@@ -1,9 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { Order, OrderItem } from '@prisma/client';
 import Stripe from 'stripe';
 import { ContentService } from '../content/content.service';
-import { PrismaService } from '../prisma/prisma.service';
 import { PaymentStateService } from '../orders/payment-state.service';
+import { OrderDao } from '../prisma/dao/data-access.dao';
 import {
   decodeMerchantParameters,
   redsysEndpoint,
@@ -34,7 +34,7 @@ type OrderWithItems = Order & { items: OrderItem[] };
 @Injectable()
 export class PaymentsService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly orderDao: OrderDao,
     private readonly content: ContentService,
     private readonly state: PaymentStateService,
   ) {}
@@ -42,33 +42,44 @@ export class PaymentsService {
   methods() {
     const stripe = this.stripeConfigured();
     const redsys = this.redsysConfigured();
+    const mock = this.mockPaymentsAllowed();
     return {
       bizum: redsys
         ? { provider: 'redsys', mode: 'live' as const, label: 'Bizum' }
-        : { provider: 'mock-redsys', mode: 'mock' as const, label: 'Bizum' },
+        : mock
+          ? { provider: 'mock-redsys', mode: 'mock' as const, label: 'Bizum' }
+          : { provider: 'unavailable', mode: 'unavailable' as const, label: 'Bizum' },
       card: stripe
         ? { provider: 'stripe', mode: 'live' as const, label: 'Tarjeta' }
         : redsys
           ? { provider: 'redsys', mode: 'live' as const, label: 'Tarjeta' }
-          : { provider: 'mock-stripe', mode: 'mock' as const, label: 'Tarjeta' },
+          : mock
+            ? { provider: 'mock-stripe', mode: 'mock' as const, label: 'Tarjeta' }
+            : { provider: 'unavailable', mode: 'unavailable' as const, label: 'Tarjeta' },
       transfer: { provider: 'bank', mode: 'live' as const, label: 'Transferencia' },
     };
   }
 
   async begin(orderId: string): Promise<PaymentStart> {
-    const order = await this.prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
+    const order = await this.orderDao.findOrder({ where: { id: orderId }, include: { items: true } });
     if (!order) throw new NotFoundException('El pedido no existe');
     if (order.paymentMethod === 'transfer') return this.bankTransfer(order);
     if (order.paymentMethod === 'bizum') {
-      return this.redsysConfigured() ? this.redsys(order, 'z') : this.mock(order, 'mock-redsys');
+      if (this.redsysConfigured()) return this.redsys(order, 'z');
+      if (!this.mockPaymentsAllowed()) throw new ServiceUnavailableException('Bizum no está configurado');
+      return this.mock(order, 'mock-redsys');
     }
     if (this.stripeConfigured()) return this.stripe(order);
     if (this.redsysConfigured()) return this.redsys(order, 'C');
+    if (!this.mockPaymentsAllowed()) throw new ServiceUnavailableException('El pago con tarjeta no está configurado');
     return this.mock(order, 'mock-stripe');
   }
 
   async completeMock(publicToken: string, outcome: 'paid' | 'failed') {
-    const order = await this.prisma.order.findUnique({ where: { publicToken } });
+    if (!this.mockPaymentsAllowed()) {
+      throw new ForbiddenException('Los pagos simulados están deshabilitados en producción');
+    }
+    const order = await this.orderDao.findOrder({ where: { publicToken } });
     if (!order) throw new NotFoundException('No encontramos ese pedido');
     if (order.providerMode !== 'mock') {
       throw new BadRequestException('Este pedido no está en modo demostración');
@@ -109,7 +120,7 @@ export class PaymentsService {
   }
 
   async confirmStripe(publicToken: string) {
-    const order = await this.prisma.order.findUnique({ where: { publicToken } });
+    const order = await this.orderDao.findOrder({ where: { publicToken } });
     if (!order) throw new NotFoundException('No encontramos ese pedido');
     if (order.provider !== 'stripe' || !order.providerRef || !this.stripeConfigured()) {
       return { paymentStatus: order.paymentStatus };
@@ -134,7 +145,7 @@ export class PaymentsService {
     if (!redsysSignaturesMatch(expected, signature)) {
       throw new BadRequestException('La firma de Redsys no es válida');
     }
-    const order = await this.prisma.order.findFirst({ where: { providerRef: orderNumber } });
+    const order = await this.orderDao.findFirstOrder({ where: { providerRef: orderNumber } });
     if (!order) throw new NotFoundException('No encontramos el pedido de Redsys');
     const paid = redsysIsPaid(params.Ds_Response || params.DS_RESPONSE);
     if (order.paymentStatus === 'pending' || (order.paymentStatus === 'failed' && paid)) {
@@ -149,7 +160,7 @@ export class PaymentsService {
 
   private async bankTransfer(order: OrderWithItems): Promise<PaymentStart> {
     const content = await this.content.map();
-    await this.prisma.order.update({
+    await this.orderDao.updateOrder({
       where: { id: order.id },
       data: { provider: 'bank', providerMode: 'live' },
     });
@@ -169,7 +180,7 @@ export class PaymentsService {
   }
 
   private async mock(order: OrderWithItems, provider: string): Promise<PaymentStart> {
-    await this.prisma.order.update({
+    await this.orderDao.updateOrder({
       where: { id: order.id },
       data: { provider, providerMode: 'mock' },
     });
@@ -193,7 +204,7 @@ export class PaymentsService {
     };
     const merchantParameters = Buffer.from(JSON.stringify(params), 'utf8').toString('base64');
     const signature = signRedsys(merchantParameters, merchantOrder, process.env.REDSYS_SECRET_KEY as string);
-    await this.prisma.order.update({
+    await this.orderDao.updateOrder({
       where: { id: order.id },
       data: { provider: 'redsys', providerMode: 'live' },
     });
@@ -231,7 +242,7 @@ export class PaymentsService {
         },
       })),
     });
-    await this.prisma.order.update({
+    await this.orderDao.updateOrder({
       where: { id: order.id },
       data: { provider: 'stripe', providerMode: 'live', providerRef: session.id },
     });
@@ -255,7 +266,7 @@ export class PaymentsService {
 
   private findByNumber(number: string | undefined) {
     if (!number) return null;
-    return this.prisma.order.findUnique({ where: { number } });
+    return this.orderDao.findOrder({ where: { number } });
   }
 
   private stripeConfigured(): boolean {
@@ -264,6 +275,10 @@ export class PaymentsService {
 
   private redsysConfigured(): boolean {
     return Boolean(process.env.REDSYS_MERCHANT_CODE && process.env.REDSYS_SECRET_KEY);
+  }
+
+  private mockPaymentsAllowed(): boolean {
+    return process.env.NODE_ENV !== 'production';
   }
 
   private webOrigin(): string {

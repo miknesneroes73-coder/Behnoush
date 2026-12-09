@@ -4,6 +4,7 @@ import { calculateTotals } from '../domain/money';
 import { pickLocale } from '../domain/slug';
 import { defaultLocale } from '../content/content-fields';
 import { PrismaService } from '../prisma/prisma.service';
+import { CatalogDao, OrderDao, SiteContentDao } from '../prisma/dao/data-access.dao';
 import type { CreateOrderDto, UpdateOrderDto } from './dto';
 import { PaymentStateService } from './payment-state.service';
 
@@ -11,6 +12,9 @@ import { PaymentStateService } from './payment-state.service';
 export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly catalogDao: CatalogDao,
+    private readonly orderDao: OrderDao,
+    private readonly contentDao: SiteContentDao,
     private readonly payments: PaymentStateService,
   ) {}
 
@@ -19,10 +23,10 @@ export class OrdersService {
     for (const item of dto.items) merged.set(item.slug, (merged.get(item.slug) ?? 0) + item.quantity);
 
     return this.prisma.$transaction(async (tx) => {
-      const products = await tx.product.findMany({
+      const products = await this.catalogDao.findProducts({
         where: { slug: { in: [...merged.keys()] }, active: true },
         include: { translations: true },
-      });
+      }, tx);
       const bySlug = new Map(products.map((product) => [product.slug, product]));
       const lines: Array<{
         productId: string;
@@ -57,22 +61,18 @@ export class OrdersService {
       const totals = calculateTotals(lines);
       let shippingCents = 0;
       if (dto.delivery === 'shipping') {
-        const row = await tx.siteContent.findUnique({
+        const row = await this.contentDao.findContent({
           where: { key_locale: { key: 'shipping_cents', locale: 'es' } },
-        });
+        }, tx);
         const parsed = Number(row?.value ?? '0');
         shippingCents = Number.isInteger(parsed) && parsed > 0 ? parsed : 0;
       }
-      const counter = await tx.counter.upsert({
-        where: { id: 'order' },
-        create: { id: 'order', value: 1001 },
-        update: { value: { increment: 1 } },
-      });
+      const counter = await this.orderDao.nextOrderCounter(tx);
       const year = new Date().getFullYear();
       const number = `BH-${year}-${String(counter.value).padStart(4, '0')}`;
       const providerOrder = `${year}${String(counter.value).padStart(8, '0')}`.slice(0, 12);
 
-      const order = await tx.order.create({
+      const order = await this.orderDao.createOrder({
         data: {
           number,
           publicToken: randomBytes(24).toString('hex'),
@@ -96,20 +96,20 @@ export class OrdersService {
           items: { create: lines },
         },
         include: { items: true },
-      });
+      }, tx);
 
       for (const line of lines) {
-        await tx.product.update({
+        await this.catalogDao.updateProduct({
           where: { id: line.productId },
           data: { stock: { decrement: line.quantity } },
-        });
+        }, tx);
       }
       return order;
     });
   }
 
   async byToken(token: string) {
-    const order = await this.prisma.order.findUnique({
+    const order = await this.orderDao.findOrder({
       where: { publicToken: token },
       include: { items: true },
     });
@@ -118,7 +118,7 @@ export class OrdersService {
   }
 
   async adminList() {
-    const orders = await this.prisma.order.findMany({
+    const orders = await this.orderDao.findOrders({
       orderBy: { createdAt: 'desc' },
       include: { items: true },
     });
@@ -126,7 +126,7 @@ export class OrdersService {
   }
 
   async adminOne(id: string) {
-    const order = await this.prisma.order.findUnique({
+    const order = await this.orderDao.findOrder({
       where: { id },
       include: { items: true, events: { orderBy: { createdAt: 'asc' } } },
     });
@@ -148,7 +148,7 @@ export class OrdersService {
   }
 
   async adminUpdate(id: string, dto: UpdateOrderDto) {
-    const order = await this.prisma.order.findUnique({ where: { id } });
+    const order = await this.orderDao.findOrder({ where: { id } });
     if (!order) throw new NotFoundException('No encontramos ese pedido');
     if (dto.paymentStatus) {
       await this.payments.transition(id, dto.paymentStatus, {
@@ -157,7 +157,7 @@ export class OrdersService {
       });
     }
     if (dto.fulfillment) {
-      await this.prisma.order.update({ where: { id }, data: { fulfillment: dto.fulfillment } });
+      await this.orderDao.updateOrder({ where: { id }, data: { fulfillment: dto.fulfillment } });
     }
     return this.adminOne(id);
   }

@@ -1,13 +1,15 @@
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const root = process.cwd();
 const dataDir = join(tmpdir(), 'behonush-e2e');
 mkdirSync(dataDir, { recursive: true });
+rmSync(join(dataDir, 'behonush.db'), { force: true });
 
-process.env.NODE_ENV = 'production';
+// Keep the optimized build and static serving, while allowing local mock payments for browser tests.
+process.env.NODE_ENV = 'test';
 process.env.SERVE_WEB = 'true';
 process.env.PORT = process.env.PORT || '4317';
 process.env.COOKIE_SECURE = 'false';

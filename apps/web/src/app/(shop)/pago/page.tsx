@@ -44,6 +44,13 @@ export default function CheckoutPage() {
   }, []);
 
   useEffect(() => {
+    if (!methods || methods[method].mode !== 'unavailable') return;
+    if (methods.bizum.mode !== 'unavailable') setMethod('bizum');
+    else if (methods.card.mode !== 'unavailable') setMethod('card');
+    else setMethod('transfer');
+  }, [methods, method]);
+
+  useEffect(() => {
     if (!ready || items.length === 0) return;
     const request = ++quoteRequest.current;
     browserApi<{ items: QuoteItem[]; subtotalCents: number }>('/api/cart/quote', { method: 'POST', json: { items } })
@@ -183,13 +190,20 @@ export default function CheckoutPage() {
                 active={method === 'bizum'}
                 onSelect={() => setMethod('bizum')}
                 mock={methods?.bizum.mode === 'mock'}
+                disabled={methods?.bizum.mode === 'unavailable'}
               >
-                <p>Al confirmar, el cobro de Bizum se hace a través de Redsys. En demostración no se envía ninguna solicitud ni se cobra nada.</p>
-                <div className="field">
-                  <label htmlFor="bizum-tel">Teléfono para Bizum</label>
-                  <input id="bizum-tel" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
-                </div>
-                {methods?.bizum.mode === 'mock' ? <div className="alert">Modo demostración. No hay claves de Redsys: podrás simular el resultado en el paso siguiente.</div> : null}
+                {methods?.bizum.mode === 'unavailable' ? (
+                  <div className="alert">Bizum no está disponible porque la pasarela Redsys no está configurada.</div>
+                ) : (
+                  <>
+                    <p>Al confirmar, el cobro de Bizum se hace a través de Redsys. En demostración no se envía ninguna solicitud ni se cobra nada.</p>
+                    <div className="field">
+                      <label htmlFor="bizum-tel">Teléfono para Bizum</label>
+                      <input id="bizum-tel" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
+                    </div>
+                    {methods?.bizum.mode === 'mock' ? <div className="alert">Modo demostración. No hay claves de Redsys: podrás simular el resultado en el paso siguiente.</div> : null}
+                  </>
+                )}
               </PayCard>
               <PayCard
                 title="Transferencia bancaria"
@@ -209,22 +223,29 @@ export default function CheckoutPage() {
                 active={method === 'card'}
                 onSelect={() => setMethod('card')}
                 mock={methods?.card.mode === 'mock'}
+                disabled={methods?.card.mode === 'unavailable'}
               >
-                <p>El pago con tarjeta se hace en la pasarela de Stripe o Redsys. Behonush no guarda el número de la tarjeta.</p>
-                <div className="secure-box">
-                  <div className="lock">Pago seguro · estos campos no se envían</div>
-                  <div className="field"><label>Nombre en la tarjeta</label><input disabled placeholder="Como aparece en la tarjeta" /></div>
-                  <div className="field" style={{ marginTop: '0.7rem' }}><label>Número de tarjeta</label><input disabled placeholder="•••• •••• •••• ••••" /></div>
-                  <div className="card-row" style={{ marginTop: '0.7rem' }}>
-                    <div className="field"><label>Caducidad</label><input disabled placeholder="MM / AA" /></div>
-                    <div className="field"><label>CVC</label><input disabled placeholder="123" /></div>
-                  </div>
-                </div>
-                <div className="alert">
-                  {methods?.card.mode === 'mock'
-                    ? 'Modo demostración. No introduzcas una tarjeta real: no se envía ni se cobra.'
-                    : 'Al confirmar irás a la pasarela segura.'}
-                </div>
+                {methods?.card.mode === 'unavailable' ? (
+                  <div className="alert">El pago con tarjeta no está disponible porque no hay una pasarela configurada.</div>
+                ) : (
+                  <>
+                    <p>El pago con tarjeta se hace en la pasarela de Stripe o Redsys. Behonush no guarda el número de la tarjeta.</p>
+                    <div className="secure-box">
+                      <div className="lock">Pago seguro · estos campos no se envían</div>
+                      <div className="field"><label>Nombre en la tarjeta</label><input disabled placeholder="Como aparece en la tarjeta" /></div>
+                      <div className="field" style={{ marginTop: '0.7rem' }}><label>Número de tarjeta</label><input disabled placeholder="•••• •••• •••• ••••" /></div>
+                      <div className="card-row" style={{ marginTop: '0.7rem' }}>
+                        <div className="field"><label>Caducidad</label><input disabled placeholder="MM / AA" /></div>
+                        <div className="field"><label>CVC</label><input disabled placeholder="123" /></div>
+                      </div>
+                    </div>
+                    <div className="alert">
+                      {methods?.card.mode === 'mock'
+                        ? 'Modo demostración. No introduzcas una tarjeta real: no se envía ni se cobra.'
+                        : 'Al confirmar irás a la pasarela segura.'}
+                    </div>
+                  </>
+                )}
               </PayCard>
             </div>
           </div>
@@ -254,23 +275,25 @@ function PayCard({
   active,
   onSelect,
   mock,
+  disabled,
   children,
 }: {
   title: string;
   active: boolean;
   onSelect: () => void;
   mock?: boolean;
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className={active ? 'pay-card is-on' : 'pay-card'}>
+    <div className={`${active ? 'pay-card is-on' : 'pay-card'}${disabled ? ' is-disabled' : ''}`}>
       <label>
-        <input type="radio" name="pago" checked={active} onChange={onSelect} />
+        <input type="radio" name="pago" checked={active} disabled={disabled} onChange={onSelect} />
         <span>
-          {title} {mock ? <span className="tag-ejemplo">demostración</span> : null}
+          {title} {mock ? <span className="tag-ejemplo">demostración</span> : null} {disabled ? <span className="tag-ejemplo">no disponible</span> : null}
         </span>
       </label>
-      {active ? <div className="panel-pay">{children}</div> : null}
+      {active && !disabled ? <div className="panel-pay">{children}</div> : null}
     </div>
   );
 }

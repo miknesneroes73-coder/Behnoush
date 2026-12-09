@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/co
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { IsBoolean, IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { AdminGuard, CsrfGuard } from '../auth/guards';
-import { PrismaService } from '../prisma/prisma.service';
+import { ContactMessageDao } from '../prisma/dao/data-access.dao';
 
 class ContactDto {
   @IsString()
@@ -40,20 +40,18 @@ const contactTtl = Number(process.env.CONTACT_THROTTLE_TTL_MS || 600000);
 
 @Controller()
 export class ContactController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly contactDao: ContactMessageDao) {}
 
   @Post('contact')
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: contactLimit, ttl: contactTtl } })
   async create(@Body() body: ContactDto) {
-    const message = await this.prisma.contactMessage.create({
-      data: {
+    const message = await this.contactDao.create({
         name: body.name.trim(),
         email: body.email.trim().toLowerCase(),
         phone: body.phone?.trim() ?? '',
         subject: body.subject?.trim() ?? '',
         message: body.message.trim(),
-      },
     });
     return { id: message.id, ok: true };
   }
@@ -61,7 +59,7 @@ export class ContactController {
   @Get('admin/messages')
   @UseGuards(AdminGuard)
   async list() {
-    const messages = await this.prisma.contactMessage.findMany({ orderBy: { createdAt: 'desc' } });
+    const messages = await this.contactDao.findMany({ orderBy: { createdAt: 'desc' } });
     return messages.map((message) => ({
       id: message.id,
       name: message.name,
@@ -77,10 +75,7 @@ export class ContactController {
   @Patch('admin/messages/:id')
   @UseGuards(AdminGuard, CsrfGuard)
   async mark(@Param('id') id: string, @Body() body: ReadDto) {
-    const message = await this.prisma.contactMessage.update({
-      where: { id },
-      data: { read: body.read },
-    });
+    const message = await this.contactDao.update({ where: { id }, data: { read: body.read } });
     return { id: message.id, read: message.read };
   }
 }

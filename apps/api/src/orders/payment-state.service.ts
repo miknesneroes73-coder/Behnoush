@@ -7,12 +7,17 @@ import {
   type PaymentStatus,
 } from '../domain/payment-status';
 import { PrismaService } from '../prisma/prisma.service';
+import { CatalogDao, OrderDao } from '../prisma/dao/data-access.dao';
 
 type OrderWithItems = Order & { items: OrderItem[] };
 
 @Injectable()
 export class PaymentStateService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly orderDao: OrderDao,
+    private readonly catalogDao: CatalogDao,
+  ) {}
 
   async transition(
     orderId: string,
@@ -20,7 +25,7 @@ export class PaymentStateService {
     source: { provider: string; type: string; payload?: string },
   ): Promise<OrderWithItems> {
     return this.prisma.$transaction(async (tx) => {
-      const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
+      const order = await this.orderDao.findOrder({ where: { id: orderId }, include: { items: true } }, tx);
       if (!order) throw new BadRequestException('El pedido no existe');
       try {
         assertPaymentTransition(order.paymentStatus, to);
@@ -32,24 +37,24 @@ export class PaymentStateService {
       if (releasesStock(order.paymentStatus, to) && order.stockHeld) {
         for (const item of order.items) {
           if (!item.productId) continue;
-          await tx.product.update({
+          await this.catalogDao.updateProduct({
             where: { id: item.productId },
             data: { stock: { increment: item.quantity } },
-          });
+          }, tx);
         }
       }
 
       if (reholdsStock(order.paymentStatus, to)) {
         for (const item of order.items) {
           if (!item.productId) continue;
-          const product = await tx.product.findUnique({ where: { id: item.productId } });
+          const product = await this.catalogDao.findProduct({ where: { id: item.productId } }, tx);
           if (!product || product.stock < item.quantity) {
             throw new BadRequestException(`No hay stock suficiente para cobrar «${item.name}»`);
           }
-          await tx.product.update({
+          await this.catalogDao.updateProduct({
             where: { id: product.id },
             data: { stock: { decrement: item.quantity } },
-          });
+          }, tx);
         }
       }
 
@@ -59,7 +64,7 @@ export class PaymentStateService {
           ? true
           : order.stockHeld;
 
-      const updated = await tx.order.update({
+      const updated = await this.orderDao.updateOrder({
         where: { id: order.id },
         data: {
           paymentStatus: to,
@@ -67,15 +72,15 @@ export class PaymentStateService {
           fulfillment: to === 'cancelled' ? 'cancelled' : order.fulfillment,
         },
         include: { items: true },
-      });
-      await tx.paymentEvent.create({
+      }, tx);
+      await this.orderDao.createPaymentEvent({
         data: {
           orderId: order.id,
           provider: source.provider,
           type: source.type,
           payload: (source.payload ?? '').slice(0, 2000),
         },
-      });
+      }, tx);
       return updated;
     });
   }

@@ -42,7 +42,7 @@ export type QuoteItem = {
 
 export type PaymentMethodInfo = {
   provider: string;
-  mode: 'mock' | 'live';
+  mode: 'mock' | 'live' | 'unavailable';
   label: string;
 };
 

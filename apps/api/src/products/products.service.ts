@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma } from '@prisma/client';
 import { calculateTotals } from '../domain/money';
 import { pickLocale, slugify } from '../domain/slug';
-import { PrismaService } from '../prisma/prisma.service';
+import { CatalogDao } from '../prisma/dao/data-access.dao';
 import { publicUploadPath, removeReplacedUpload } from '../uploads';
 import { defaultLocale } from '../content/content-fields';
 import type { CreateCategoryDto, QuoteDto, UpsertProductDto } from './dto';
@@ -13,10 +13,10 @@ type ProductWithRelations = Prisma.ProductGetPayload<{
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly catalogDao: CatalogDao) {}
 
   async list(locale = defaultLocale(), categorySlug?: string) {
-    const products = await this.prisma.product.findMany({
+    const products = await this.catalogDao.findProducts({
       where: {
         active: true,
         ...(categorySlug ? { category: { slug: categorySlug } } : {}),
@@ -28,7 +28,7 @@ export class ProductsService {
   }
 
   async bySlug(slug: string, locale = defaultLocale()) {
-    const product = await this.prisma.product.findFirst({
+    const product = await this.catalogDao.findFirstProduct({
       where: { slug, active: true },
       include: { translations: true, category: { include: { translations: true } } },
     });
@@ -37,7 +37,7 @@ export class ProductsService {
   }
 
   async categories(locale = defaultLocale()) {
-    const rows = await this.prisma.category.findMany({
+    const rows = await this.catalogDao.findCategories({
       include: { translations: true, _count: { select: { products: { where: { active: true } } } } },
       orderBy: { sortOrder: 'asc' },
     });
@@ -58,7 +58,7 @@ export class ProductsService {
     for (const item of body.items) {
       merged.set(item.slug, (merged.get(item.slug) ?? 0) + item.quantity);
     }
-    const products = await this.prisma.product.findMany({
+    const products = await this.catalogDao.findProducts({
       where: { slug: { in: [...merged.keys()] }, active: true },
       include: { translations: true },
     });
@@ -114,7 +114,7 @@ export class ProductsService {
   }
 
   async adminList() {
-    const products = await this.prisma.product.findMany({
+    const products = await this.catalogDao.findProducts({
       include: { translations: true, category: { include: { translations: true } } },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
     });
@@ -144,7 +144,7 @@ export class ProductsService {
     const locale = dto.locale || defaultLocale();
     const slug = await this.uniqueSlug(dto.slug?.trim() || slugify(dto.name));
     await this.ensureCategory(dto.categoryId);
-    const product = await this.prisma.product.create({
+    const product = await this.catalogDao.createProduct({
       data: {
         slug,
         priceCents: dto.priceCents,
@@ -180,7 +180,7 @@ export class ProductsService {
     await this.ensureCategory(dto.categoryId);
     let slug = existing.slug;
     if (dto.slug && dto.slug !== existing.slug) slug = await this.uniqueSlug(slugify(dto.slug), id);
-    await this.prisma.product.update({
+    await this.catalogDao.updateProduct({
       where: { id },
       data: {
         slug,
@@ -200,7 +200,7 @@ export class ProductsService {
     if (dto.imageUrl && existing.imagePath !== this.normalizeImage(dto.imageUrl)) {
       removeReplacedUpload(existing.imagePath);
     }
-    await this.prisma.productTranslation.upsert({
+    await this.catalogDao.upsertProductTranslation({
       where: { productId_locale: { productId: id, locale } },
       create: {
         productId: id,
@@ -225,7 +225,7 @@ export class ProductsService {
   async remove(id: string) {
     const product = await this.findAdmin(id);
     removeReplacedUpload(product.imagePath);
-    await this.prisma.product.delete({ where: { id } });
+    await this.catalogDao.deleteProduct({ where: { id } });
     return { ok: true };
   }
 
@@ -244,7 +244,7 @@ export class ProductsService {
   async setImage(id: string, filename: string) {
     const product = await this.findAdmin(id);
     const path = publicUploadPath(filename);
-    await this.prisma.product.update({ where: { id }, data: { imagePath: path } });
+    await this.catalogDao.updateProduct({ where: { id }, data: { imagePath: path } });
     if (product.imagePath !== path) removeReplacedUpload(product.imagePath);
     return { path };
   }
@@ -252,8 +252,8 @@ export class ProductsService {
   async createCategory(dto: CreateCategoryDto) {
     const locale = dto.locale || defaultLocale();
     const slug = await this.uniqueCategorySlug(slugify(dto.name));
-    const count = await this.prisma.category.count();
-    const category = await this.prisma.category.create({
+    const count = await this.catalogDao.countCategories();
+    const category = await this.catalogDao.createCategory({
       data: {
         slug,
         sortOrder: count,
@@ -268,16 +268,16 @@ export class ProductsService {
   }
 
   async removeCategory(id: string) {
-    const count = await this.prisma.product.count({ where: { categoryId: id } });
+    const count = await this.catalogDao.countProducts({ where: { categoryId: id } });
     if (count > 0) {
       throw new BadRequestException('La categoría todavía tiene productos');
     }
-    await this.prisma.category.delete({ where: { id } });
+    await this.catalogDao.deleteCategory({ where: { id } });
     return { ok: true };
   }
 
   private async findAdmin(id: string): Promise<ProductWithRelations> {
-    const product = await this.prisma.product.findUnique({
+    const product = await this.catalogDao.findProduct({
       where: { id },
       include: { translations: true, category: { include: { translations: true } } },
     });
@@ -286,7 +286,7 @@ export class ProductsService {
   }
 
   private async ensureCategory(id: string) {
-    const category = await this.prisma.category.findUnique({ where: { id } });
+    const category = await this.catalogDao.findCategory({ where: { id } });
     if (!category) throw new BadRequestException('La categoría no existe');
   }
 
@@ -294,7 +294,7 @@ export class ProductsService {
     let slug = slugify(base);
     let n = 2;
     while (
-      await this.prisma.product.findFirst({
+      await this.catalogDao.findFirstProduct({
         where: { slug, ...(ignoreId ? { NOT: { id: ignoreId } } : {}) },
       })
     ) {
@@ -307,7 +307,7 @@ export class ProductsService {
   private async uniqueCategorySlug(base: string) {
     let slug = slugify(base);
     let n = 2;
-    while (await this.prisma.category.findUnique({ where: { slug } })) {
+    while (await this.catalogDao.findCategory({ where: { slug } })) {
       slug = `${slugify(base)}-${n}`;
       n += 1;
     }

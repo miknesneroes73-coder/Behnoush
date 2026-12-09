@@ -540,6 +540,8 @@ p { margin: 0 0 1em; }
   background: var(--ivory);
 }
 .pay-card > label { display: flex; gap: 0.7rem; align-items: center; cursor: pointer; font-weight: 600; }
+.pay-card.is-disabled { opacity: 0.66; }
+.pay-card.is-disabled > label, .pay-card.is-disabled input { cursor: not-allowed; }
 .pay-card .panel-pay { display: block; margin-top: 0.95rem; padding-top: 0.95rem; border-top: 1px solid var(--line); }
 .pay-card:has(input:checked), .pay-card.is-on {
   border-color: var(--gold);

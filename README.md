@@ -77,6 +77,8 @@ Hay tres métodos. Ninguno guarda datos de tarjeta.
 
 Sin claves, Bizum y tarjeta entran en **modo demostración**. La pantalla lo dice con claridad y permite simular un pago aceptado o rechazado. La transferencia no necesita claves: usa el IBAN guardado en los textos del sitio (el de ejemplo no es una cuenta real).
 
+El modo de demostración solo está disponible fuera de producción. En `NODE_ENV=production`, Bizum o tarjeta sin pasarela configurada aparecen como no disponibles y la API rechaza tanto el inicio como la finalización de pagos simulados. La transferencia sigue disponible.
+
 ### Stripe real, en pruebas
 
 En `.env`:
@@ -178,3 +180,7 @@ Para añadir danés u otro idioma de interfaz: crea `apps/web/src/messages/da.js
 ## Documentación en danés
 
 La misma guía está en [README.da.md](README.da.md).
+
+## Entrega TFM
+
+La documentación académica y técnica consolidada está en [`docs/tfm/`](docs/tfm/README.md): memoria PDF y fuente editable, guía de implementación, referencia del API, plan y resultado de pruebas, análisis de brechas y guion para el vídeo de demostración.

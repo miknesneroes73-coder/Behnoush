@@ -1,15 +1,15 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { SiteContentDao } from '../prisma/dao/data-access.dao';
 import { CONTENT_FIELDS, CONTENT_KEYS, defaultLocale } from './content-fields';
 import { publicUploadPath, removeReplacedUpload, uploadDir } from '../uploads';
 import { basename } from 'node:path';
 
 @Injectable()
 export class ContentService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly contentDao: SiteContentDao) {}
 
   async map(locale = defaultLocale()): Promise<Record<string, string>> {
-    const rows = await this.prisma.siteContent.findMany({
+    const rows = await this.contentDao.findContents({
       where: { locale: { in: [locale, 'es'] } },
     });
     const result: Record<string, string> = {};
@@ -38,15 +38,7 @@ export class ContentService {
     if (entries.length === 0) {
       throw new BadRequestException('No hay textos reconocidos para guardar');
     }
-    await this.prisma.$transaction(
-      entries.map(([key, value]) =>
-        this.prisma.siteContent.upsert({
-          where: { key_locale: { key, locale } },
-          create: { key, locale, value: value.slice(0, 8000) },
-          update: { value: value.slice(0, 8000) },
-        }),
-      ),
-    );
+    await this.contentDao.upsertMany(entries, locale);
   }
 
   async setImage(locale: string, key: string, filename: string): Promise<string> {
@@ -54,11 +46,11 @@ export class ContentService {
     if (!field || field.type !== 'image') {
       throw new BadRequestException('Ese campo no admite una imagen');
     }
-    const current = await this.prisma.siteContent.findUnique({
+    const current = await this.contentDao.findContent({
       where: { key_locale: { key, locale } },
     });
     const path = publicUploadPath(filename);
-    await this.prisma.siteContent.upsert({
+    await this.contentDao.upsertContent({
       where: { key_locale: { key, locale } },
       create: { key, locale, value: path },
       update: { value: path },
