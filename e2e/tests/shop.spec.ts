@@ -145,9 +145,11 @@ test('admin can edit a bonbon and the public page follows', async ({ page }, tes
   const editorUrl = page.url();
   const description = page.locator('label.field', { hasText: 'Descripción' }).locator('textarea');
   const price = page.locator('label.field', { hasText: 'Precio (euros)' }).locator('input');
+  const imageUrl = page.locator('label.field', { hasText: 'URL de la imagen' }).locator('input');
   await expect(description).toHaveValue(/merengue de café/i);
   const originalDescription = await description.inputValue();
   const originalPrice = await price.inputValue();
+  const originalImageUrl = await imageUrl.inputValue();
   try {
     await description.fill(`${originalDescription} ${marker}`);
     await price.fill('1,50');
@@ -167,17 +169,23 @@ test('admin can edit a bonbon and the public page follows', async ({ page }, tes
   } finally {
     await page.goto(editorUrl);
     await expect(description).toBeVisible();
+    await expect(description).toHaveValue(`${originalDescription} ${marker}`);
+    await expect(price).toHaveValue('1,50');
     await description.fill(originalDescription);
+    await expect(description).toHaveValue(originalDescription);
     await price.fill(originalPrice);
-    await page.locator('input[type="file"]').setInputFiles(
-      path.resolve(__dirname, '../../apps/web/public/products/bonbons/merengue-cafe.jpg'),
-    );
-    await expect(page.locator('form img')).toHaveAttribute('src', /\/uploads\//);
+    await expect(price).toHaveValue(originalPrice);
+    await imageUrl.fill(originalImageUrl);
+    await expect(imageUrl).toHaveValue(originalImageUrl);
     const restoredProduct = page.waitForResponse(
       (response) => response.url().includes('/api/admin/products/') && response.request().method() === 'PATCH',
     );
     await page.getByRole('button', { name: 'Guardar' }).click();
-    expect((await restoredProduct).status()).toBe(200);
+    const restoredResponse = await restoredProduct;
+    expect(restoredResponse.status()).toBe(200);
+    const restored = await restoredResponse.json();
+    expect(restored.description).toBe(originalDescription);
+    expect(restored.priceCents).toBe(0);
     await expect(page.getByText('Cambios guardados.')).toBeVisible();
   }
 
@@ -363,17 +371,15 @@ test('unpriced bonbons stay out of the cart when plus or minus is used', async (
   await page.goto('/productos?categoria=bombones');
   await expect(cart).toHaveAttribute('data-cart-ready', 'true');
   const card = page.locator('.product-card').filter({ has: page.getByRole('heading', { name: 'Baileys', exact: true }) });
-  await expect(card.getByRole('button', { name: 'Añadir uno' })).toBeDisabled();
-  await expect(card.getByRole('button', { name: 'Quitar uno' })).toBeDisabled();
-  await card.getByRole('button', { name: 'Añadir uno' }).click({ force: true });
+  await expect(card.getByText('Compra individual no disponible en línea')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Añadir uno' })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Quitar uno' })).toHaveCount(0);
   await expect(cart.locator('.badge')).toHaveText('0');
 
   await page.goto('/productos/bombon-baileys');
   const buy = page.locator('.buy-row');
   await expect(buy.getByRole('button', { name: 'Precio próximamente' })).toBeDisabled();
-  await expect(buy.getByRole('button', { name: 'Añadir uno' })).toBeDisabled();
-  await expect(buy.getByRole('button', { name: 'Quitar uno' })).toBeDisabled();
-  await buy.getByRole('button', { name: 'Añadir uno' }).click({ force: true });
-  await expect(buy.getByLabel('Unidades')).toHaveValue('0');
+  await expect(buy.getByRole('button', { name: 'Añadir uno' })).toHaveCount(0);
+  await expect(buy.getByRole('button', { name: 'Quitar uno' })).toHaveCount(0);
   await expect(cart.locator('.badge')).toHaveText('0');
 });

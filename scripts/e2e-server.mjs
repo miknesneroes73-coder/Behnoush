@@ -33,6 +33,9 @@ function run(command, args) {
   });
 }
 
+// Test the current sources, not a stale API dist/Next build left by an earlier run.
+await run('pnpm', ['--filter', '@behonush/api', 'build']);
+await run('pnpm', ['--filter', '@behonush/web', 'build']);
 await run('pnpm', ['--filter', '@behonush/api', 'db:push']);
 await run('pnpm', ['--filter', '@behonush/api', 'seed']);
 await run('node', ['apps/api/dist/main.js']);

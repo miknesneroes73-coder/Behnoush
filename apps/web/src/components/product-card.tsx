@@ -28,14 +28,18 @@ export function ProductCard({ product }: { product: Product }) {
         </div>
       </Link>
       <div className="card-qty">
-        <QuantityStepper
-          label={`Cantidad de ${product.name}`}
-          value={disabled ? 0 : quantity}
-          disabled={disabled}
-          plusDisabled={quantity >= max}
-          onDelta={(delta) => adjust(product.slug, delta, max)}
-          onValue={(next) => setQuantity(product.slug, Math.min(max, next))}
-        />
+        {unpriced ? (
+          <p className="unavailable-note">Compra individual no disponible en línea</p>
+        ) : (
+          <QuantityStepper
+            label={`Cantidad de ${product.name}`}
+            value={quantity}
+            disabled={disabled}
+            plusDisabled={quantity >= max}
+            onDelta={(delta) => adjust(product.slug, delta, max)}
+            onValue={(next) => setQuantity(product.slug, Math.min(max, next))}
+          />
+        )}
       </div>
     </article>
   );

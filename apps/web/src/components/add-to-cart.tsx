@@ -12,14 +12,16 @@ export function AddToCart({ slug, stock, priceCents }: { slug: string; stock: nu
 
   return (
     <div className="buy-row">
-      <QuantityStepper
-        label="Cantidad"
-        value={disabled ? 0 : quantity}
-        disabled={disabled}
-        plusDisabled={quantity >= max}
-        onDelta={(delta) => adjust(slug, delta, max)}
-        onValue={(next) => setQuantity(slug, Math.min(max, next))}
-      />
+      {unpriced ? null : (
+        <QuantityStepper
+          label="Cantidad"
+          value={quantity}
+          disabled={disabled}
+          plusDisabled={quantity >= max}
+          onDelta={(delta) => adjust(slug, delta, max)}
+          onValue={(next) => setQuantity(slug, Math.min(max, next))}
+        />
+      )}
       <button
         className="btn btn-gold"
         type="button"

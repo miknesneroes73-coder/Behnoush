@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const external = Boolean(process.env.PLAYWRIGHT_BASE_URL);
 const root = path.resolve(__dirname, '..');
+const localPort = Number(process.env.PLAYWRIGHT_PORT || 4321);
 
 export default defineConfig({
   testDir: './tests',
@@ -14,7 +15,7 @@ export default defineConfig({
   reporter: 'list',
   globalSetup: external ? './global-setup.ts' : undefined,
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4317',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || `http://127.0.0.1:${localPort}`,
     trace: 'on-first-retry',
     navigationTimeout: external ? 90_000 : 25_000,
     screenshot: 'only-on-failure',
@@ -22,10 +23,10 @@ export default defineConfig({
   webServer: external
     ? undefined
     : {
-        command: 'node scripts/e2e-server.mjs',
+        command: `PORT=${localPort} node scripts/e2e-server.mjs`,
         cwd: root,
-        url: 'http://127.0.0.1:4317/api/health',
-        reuseExistingServer: true,
+        url: `http://127.0.0.1:${localPort}/api/health`,
+        reuseExistingServer: false,
         timeout: 180_000,
       },
   projects: [
