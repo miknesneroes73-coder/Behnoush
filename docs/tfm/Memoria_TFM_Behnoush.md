@@ -6,7 +6,8 @@
 Grupo Atrium - Máster Full Stack Developer  
 Autor: Kim Brian Sorensen  
 Fecha de revisión técnica: 10 de diciembre de 2026  
-Fecha de entrega: 11 de diciembre de 2026
+Fecha de entrega: 11 de diciembre de 2026  
+Repositorio: https://github.com/miknesneroes73-coder/Behnoush/tree/dao-version-behnoush
 
 > **Estado del documento:** memoria de Kim Brian Sorensen, con fecha de entrega 11 de diciembre de 2026. La verificación de API de esta preparación, en Linux con Node.js 22.23.5 y pnpm 9.15.9, dejó 37 tests unitarios y 15 de integración en verde. El detalle de navegador está en el resultado de ejecución. Firefox y WebKit no se ejecutaron. El servicio público `https://behonush.onrender.com` corresponde a un commit anterior; el blueprint con PostgreSQL de `render.yaml` no se ha aplicado a ese servicio.
 
@@ -255,6 +256,14 @@ El [resultado de ejecución](resultado-de-ejecucion.md) registra el comando, ver
 
 ## 10. Instalación e implantación
 
+Repositorio: https://github.com/miknesneroes73-coder/Behnoush/tree/dao-version-behnoush
+
+```bash
+git clone https://github.com/miknesneroes73-coder/Behnoush.git
+cd Behnoush
+git checkout dao-version-behnoush
+```
+
 El README documenta Node.js 20 o superior, pnpm 9, arranque de desarrollo con `./start.sh`, modo de un solo puerto con `./start-prod.sh` y ejecución mediante Docker Compose. También describe un servicio Render en `render.yaml`, comprobación de salud en `/api/health`, variables de entorno y opciones para PostgreSQL y proveedores de pago.
 
 El 10 de diciembre de 2026 se consultó la URL pública `https://behonush.onrender.com`, que sirve el commit publicado `a83b270`. Salud, catálogo y textos respondieron; el panel sin sesión respondió 401; Bizum y tarjeta aparecían no disponibles. No se verificó la persistencia tras un redespliegue ni un callback real de Redsys o Stripe. El README advierte que el disco gratuito de Render puede borrarse en cada despliegue; antes de una demostración que conserve pedidos deben elegirse PostgreSQL o almacenamiento persistente. Las imágenes cargadas también requieren un volumen o almacenamiento externo duradero. En local, con tienda y API en el mismo puerto, el arranque fija `API_INTERNAL_URL` a ese puerto para que las páginas no busquen la API de desarrollo.
@@ -286,7 +295,7 @@ La entrega incluye esta memoria, el código con semilla y scripts SQL, y el víd
 
 ## Referencias del repositorio
 
-- Repositorio: https://github.com/miknesneroes73-coder/Behnoush
+- Repositorio: https://github.com/miknesneroes73-coder/Behnoush/tree/dao-version-behnoush
 - Revisión examinada: rama `dao-version-behnoush`, commit `a83b270ba5b26b60918a3ca43d627f193f271816`, más los cambios locales de esta preparación.
 - Fuentes principales: `README.md`, `package.json`, `apps/api/package.json`, `apps/web/package.json`, `apps/api/prisma/schema.prisma`, `apps/api/prisma/sql/`, `apps/api/src/**`, `apps/api/test/**`, `apps/web/src/**`, `e2e/**`, `render.yaml`, `docker-compose.yml` y `.env.example`.
 - Enfoque: compilación, `pnpm test`, Playwright Chromium y una pasada manual del arranque en un solo puerto. Firefox y WebKit no se ejecutaron. La URL pública se consultó el 10 de diciembre de 2026 y corresponde al commit publicado, no a los cambios locales todavía sin fusionar.

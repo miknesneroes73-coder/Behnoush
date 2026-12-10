@@ -4,6 +4,16 @@ Tienda web de **Behonush**, un obrador pequeño de chocolate en Santa Cruz de Te
 
 El catálogo inicial es **dato de ejemplo**. La tienda lo marca con un aviso que también se puede borrar desde administración.
 
+## Repositorio
+
+Repositorio: https://github.com/miknesneroes73-coder/Behnoush/tree/dao-version-behnoush
+
+```bash
+git clone https://github.com/miknesneroes73-coder/Behnoush.git
+cd Behnoush
+git checkout dao-version-behnoush
+```
+
 ## Arranque local
 
 Hace falta Node.js 20 o superior. Desde la raíz del repositorio:
