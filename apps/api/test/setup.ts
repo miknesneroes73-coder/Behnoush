@@ -17,3 +17,5 @@ process.env.STRIPE_WEBHOOK_SECRET = '';
 process.env.REDSYS_MERCHANT_CODE = '';
 process.env.REDSYS_SECRET_KEY = '';
 process.env.UPLOAD_DIR = '';
+process.env.PAYMENTS_MOCK = 'true';
+process.env.TRUST_PROXY = '0';

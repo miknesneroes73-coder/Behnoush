@@ -31,7 +31,8 @@ function product(overrides: Record<string, unknown> = {}) {
 
 describe('OrdersService.create', () => {
   let findProducts: jest.Mock;
-  let updateProduct: jest.Mock;
+  let reserveStock: jest.Mock;
+  let findOrders: jest.Mock;
   let findContent: jest.Mock;
   let nextOrderCounter: jest.Mock;
   let createOrder: jest.Mock;
@@ -39,7 +40,8 @@ describe('OrdersService.create', () => {
 
   beforeEach(() => {
     findProducts = jest.fn().mockResolvedValue([product()]);
-    updateProduct = jest.fn().mockResolvedValue({});
+    reserveStock = jest.fn().mockResolvedValue({ count: 1 });
+    findOrders = jest.fn().mockResolvedValue([]);
     findContent = jest.fn().mockResolvedValue(null);
     nextOrderCounter = jest.fn().mockResolvedValue({ value: 1001 });
     createOrder = jest.fn().mockImplementation(async (args) => ({
@@ -53,8 +55,8 @@ describe('OrdersService.create', () => {
     };
     service = new OrdersService(
       prisma as unknown as PrismaService,
-      { findProducts, updateProduct } as unknown as CatalogDao,
-      { nextOrderCounter, createOrder } as unknown as OrderDao,
+      { findProducts, reserveStock } as unknown as CatalogDao,
+      { nextOrderCounter, createOrder, findOrders } as unknown as OrderDao,
       { findContent } as unknown as SiteContentDao,
       {} as PaymentStateService,
     );
@@ -67,12 +69,10 @@ describe('OrdersService.create', () => {
     expect(order.subtotalCents).toBe(1700);
     expect(order.shippingCents).toBe(0);
     expect(order.email).toBe('cliente@example.com');
-    expect(order.number).toBe(`BH-${new Date().getFullYear()}-1001`);
+    expect(order.number).toMatch(new RegExp(`^BH-${new Date().getFullYear()}-\\d{12}$`));
+    expect(order.providerRef).toMatch(/^\d{12}$/);
     expect(order.paymentStatus).toBe('pending');
-    expect(updateProduct).toHaveBeenCalledWith(
-      { where: { id: 'p1' }, data: { stock: { decrement: 2 } } },
-      expect.anything(),
-    );
+    expect(reserveStock).toHaveBeenCalledWith('p1', 2, expect.anything());
   });
 
   it('suma el coste de envío guardado en el contenido del sitio', async () => {
@@ -95,7 +95,7 @@ describe('OrdersService.create', () => {
     await expect(service.create(dto())).rejects.toBeInstanceOf(BadRequestException);
 
     expect(createOrder).not.toHaveBeenCalled();
-    expect(updateProduct).not.toHaveBeenCalled();
+    expect(reserveStock).not.toHaveBeenCalled();
   });
 
   it('rechaza una cantidad por encima del límite del servicio', async () => {

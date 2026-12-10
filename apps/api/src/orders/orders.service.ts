@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { calculateTotals } from '../domain/money';
 import { pickLocale } from '../domain/slug';
 import { defaultLocale } from '../content/content-fields';
@@ -7,6 +7,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CatalogDao, OrderDao, SiteContentDao } from '../prisma/dao/data-access.dao';
 import type { CreateOrderDto, UpdateOrderDto } from './dto';
 import { PaymentStateService } from './payment-state.service';
+
+/** Referencia de 12 dígitos. No depende solo del contador, así no se repite si la base se vacía. */
+export function uniqueProviderRef(now = new Date()): string {
+  const stamp = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+  return `${stamp}${String(randomInt(0, 1_000_000)).padStart(6, '0')}`;
+}
 
 /**
  * Creación y consulta de pedidos.
@@ -27,6 +33,7 @@ export class OrdersService {
    * Rechaza productos inexistentes, sin precio, agotados o con cantidad superior a 20.
    */
   async create(dto: CreateOrderDto, locale = defaultLocale()) {
+    await this.releaseExpiredReservations();
     const merged = new Map<string, number>();
     for (const item of dto.items) merged.set(item.slug, (merged.get(item.slug) ?? 0) + item.quantity);
 
@@ -75,10 +82,9 @@ export class OrdersService {
         const parsed = Number(row?.value ?? '0');
         shippingCents = Number.isInteger(parsed) && parsed > 0 ? parsed : 0;
       }
-      const counter = await this.orderDao.nextOrderCounter(tx);
-      const year = new Date().getFullYear();
-      const number = `BH-${year}-${String(counter.value).padStart(4, '0')}`;
-      const providerOrder = `${year}${String(counter.value).padStart(8, '0')}`.slice(0, 12);
+      await this.orderDao.nextOrderCounter(tx);
+      const providerOrder = uniqueProviderRef();
+      const number = `BH-${new Date().getFullYear()}-${providerOrder}`;
 
       const order = await this.orderDao.createOrder({
         data: {
@@ -107,13 +113,32 @@ export class OrdersService {
       }, tx);
 
       for (const line of lines) {
-        await this.catalogDao.updateProduct({
-          where: { id: line.productId },
-          data: { stock: { decrement: line.quantity } },
-        }, tx);
+        const reserved = await this.catalogDao.reserveStock(line.productId, line.quantity, tx);
+        if (reserved.count !== 1) {
+          throw new BadRequestException(`No hay stock suficiente para «${line.name}»`);
+        }
       }
       return order;
     });
+  }
+
+  /**
+   * Cancela reservas pendientes demasiado viejas y devuelve el stock.
+   * Transferencia: 48 horas. Tarjeta y Bizum: 30 minutos.
+   */
+  async releaseExpiredReservations(now = Date.now()): Promise<number> {
+    const orders = await this.orderDao.findOrders({
+      where: { paymentStatus: 'pending', stockHeld: true },
+      include: { items: true },
+    });
+    let released = 0;
+    for (const order of orders) {
+      const ttl = order.paymentMethod === 'transfer' ? 48 * 60 * 60 * 1000 : 30 * 60 * 1000;
+      if (order.createdAt.getTime() > now - ttl) continue;
+      await this.payments.transition(order.id, 'cancelled', { provider: 'system', type: 'reservation-expired' });
+      released += 1;
+    }
+    return released;
   }
 
   /** Pedidos cuya dirección coincide con la cuenta de cliente. */

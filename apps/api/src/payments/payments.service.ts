@@ -4,6 +4,7 @@ import Stripe from 'stripe';
 import { ContentService } from '../content/content.service';
 import { PaymentStateService } from '../orders/payment-state.service';
 import { OrderDao } from '../prisma/dao/data-access.dao';
+import { assertChargedAmount } from './payment-amount';
 import {
   decodeMerchantParameters,
   redsysEndpoint,
@@ -111,15 +112,18 @@ export class PaymentsService {
     } catch {
       throw new BadRequestException('La firma de Stripe no es válida');
     }
-    if (event.type === 'checkout.session.completed') {
+    if (await this.orderDao.findPaymentEvent({ type: `stripe:${event.id}` })) {
+      return { received: true };
+    }
+    if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       const session = event.data.object as Stripe.Checkout.Session;
       if (session.payment_status === 'paid') {
-        await this.markStripeSession(session, 'webhook');
+        await this.markStripeSession(session, `stripe:${event.id}`);
       }
     }
     if (event.type === 'checkout.session.expired' || event.type === 'checkout.session.async_payment_failed') {
       const session = event.data.object as Stripe.Checkout.Session;
-      const order = await this.findByNumber(session.metadata?.orderNumber);
+      const order = await this.orderDao.findFirstOrder({ where: { providerRef: session.id } });
       if (order && order.paymentStatus === 'pending') {
         await this.state.transition(order.id, 'failed', { provider: 'stripe', type: event.type });
       }
@@ -136,7 +140,9 @@ export class PaymentsService {
     }
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
     const session = await stripe.checkout.sessions.retrieve(order.providerRef);
+    if (session.id !== order.providerRef) return { paymentStatus: order.paymentStatus };
     if (session.payment_status === 'paid' && order.paymentStatus !== 'paid') {
+      this.chargedAmountMatches(session.amount_total, session.currency, order.totalCents);
       await this.state.transition(order.id, 'paid', { provider: 'stripe', type: 'confirm' });
       return { paymentStatus: 'paid' };
     }
@@ -157,11 +163,26 @@ export class PaymentsService {
     }
     const order = await this.orderDao.findFirstOrder({ where: { providerRef: orderNumber } });
     if (!order) throw new NotFoundException('No encontramos el pedido de Redsys');
+    const eventType = `redsys:${signature.slice(0, 44)}`;
+    if (await this.orderDao.findPaymentEvent({ orderId: order.id, type: eventType })) {
+      return { ok: true };
+    }
+    const amount = Number(params.Ds_Amount || params.DS_AMOUNT);
+    const currency = params.Ds_Currency || params.DS_CURRENCY || '978';
+    try {
+      assertChargedAmount(amount, order.totalCents, currency, '978');
+    } catch (error) {
+      throw new BadRequestException(error instanceof Error ? error.message : 'El importe no coincide');
+    }
+    const merchant = params.Ds_MerchantCode || params.DS_MERCHANTCODE;
+    if (merchant && merchant !== process.env.REDSYS_MERCHANT_CODE) {
+      throw new BadRequestException('El comercio no coincide');
+    }
     const paid = redsysIsPaid(params.Ds_Response || params.DS_RESPONSE);
     if (order.paymentStatus === 'pending' || (order.paymentStatus === 'failed' && paid)) {
       await this.state.transition(order.id, paid ? 'paid' : 'failed', {
         provider: 'redsys',
-        type: paid ? 'notify:paid' : 'notify:failed',
+        type: eventType,
         payload: `response=${params.Ds_Response || params.DS_RESPONSE || ''}`,
       });
     }
@@ -243,14 +264,26 @@ export class PaymentsService {
       metadata: { orderNumber: order.number },
       success_url: `${this.webOrigin()}/pedido/${order.publicToken}?pago=ok`,
       cancel_url: `${this.webOrigin()}/pedido/${order.publicToken}?pago=cancelado`,
-      line_items: order.items.map((item) => ({
-        quantity: item.quantity,
-        price_data: {
-          currency: 'eur',
-          unit_amount: item.unitPriceCents,
-          product_data: { name: item.name },
-        },
-      })),
+      line_items: [
+        ...order.items.map((item) => ({
+          quantity: item.quantity,
+          price_data: {
+            currency: 'eur',
+            unit_amount: item.unitPriceCents,
+            product_data: { name: item.name },
+          },
+        })),
+        ...(order.shippingCents > 0
+          ? [{
+              quantity: 1,
+              price_data: {
+                currency: 'eur',
+                unit_amount: order.shippingCents,
+                product_data: { name: 'Envío' },
+              },
+            }]
+          : []),
+      ],
     });
     await this.orderDao.updateOrder({
       where: { id: order.id },
@@ -267,16 +300,21 @@ export class PaymentsService {
   }
 
   private async markStripeSession(session: Stripe.Checkout.Session, type: string) {
-    const order = await this.findByNumber(session.metadata?.orderNumber);
-    if (!order || order.paymentStatus === 'paid') return;
+    if (!session.id) return;
+    const order = await this.orderDao.findFirstOrder({ where: { providerRef: session.id } });
+    if (!order || order.providerRef !== session.id || order.paymentStatus === 'paid') return;
+    this.chargedAmountMatches(session.amount_total, session.currency, order.totalCents);
     if (order.paymentStatus === 'pending' || order.paymentStatus === 'failed') {
       await this.state.transition(order.id, 'paid', { provider: 'stripe', type });
     }
   }
 
-  private findByNumber(number: string | undefined) {
-    if (!number) return null;
-    return this.orderDao.findOrder({ where: { number } });
+  private chargedAmountMatches(amount: number | null, currency: string | null, expectedCents: number): void {
+    try {
+      assertChargedAmount(amount ?? -1, expectedCents, currency || '', 'eur');
+    } catch (error) {
+      throw new BadRequestException(error instanceof Error ? error.message : 'El importe no coincide');
+    }
   }
 
   private stripeConfigured(): boolean {
@@ -288,7 +326,7 @@ export class PaymentsService {
   }
 
   private mockPaymentsAllowed(): boolean {
-    return process.env.NODE_ENV !== 'production';
+    return process.env.PAYMENTS_MOCK === 'true' && process.env.NODE_ENV !== 'production';
   }
 
   private webOrigin(): string {

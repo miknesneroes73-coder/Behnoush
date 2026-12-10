@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { IsBoolean, IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { AdminGuard, CsrfGuard } from '../auth/guards';
 import { ContactMessageDao } from '../prisma/dao/data-access.dao';
@@ -44,7 +44,6 @@ export class ContactController {
   constructor(private readonly contactDao: ContactMessageDao) {}
 
   @Post('contact')
-  @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: contactLimit, ttl: contactTtl } })
   async create(@Body() body: ContactDto) {
     const message = await this.contactDao.create({

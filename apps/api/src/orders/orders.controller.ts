@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AdminGuard, CsrfGuard, CustomerGuard, Roles, RolesGuard, type CustomerRequest } from '../auth/guards';
 import { PaymentsService } from '../payments/payments.service';
 import { CreateOrderDto, UpdateOrderDto } from './dto';
@@ -15,6 +16,7 @@ export class OrdersController {
   ) {}
 
   @Post('orders')
+  @Throttle({ default: { limit: 8, ttl: 60_000 } })
   async create(@Body() body: CreateOrderDto) {
     const created = await this.orders.create(body);
     try {
