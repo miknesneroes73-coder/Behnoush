@@ -10,7 +10,7 @@ Comprobar las funciones críticas de Behnoush: cálculo monetario, integridad de
 - Supertest para pruebas de API integradas con NestJS.
 - Playwright para flujos de navegador en Chromium, Firefox y WebKit, escritorio y móvil.
 
-Son herramientas equivalentes adecuadas para una aplicación TypeScript/Node.js; JUnit se utiliza en proyectos Java y no es una dependencia apropiada para este stack.
+Jest cubre las reglas de dominio y los servicios. Supertest cubre la API. Playwright recorre la tienda.
 
 ## Casos críticos y criterios de aceptación
 
