@@ -14,16 +14,25 @@ export type AdminRequestUser = {
   csrfToken: string;
 };
 
+/**
+ * Sesión de la cuenta de administración.
+ * La contraseña se compara con bcrypt, la cookie guarda un token aleatorio y en la base solo queda su huella SHA-256.
+ */
 @Injectable()
 export class AuthService {
   private dummyHash = bcrypt.hashSync('behonush-dummy-password', 10);
 
   constructor(private readonly adminDao: AdminDao) {}
 
+  /** Huella SHA-256 del token de sesión. El valor en claro no se persiste. */
   hashToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
   }
 
+  /**
+   * Abre sesión si el correo y la contraseña coinciden.
+   * Si el usuario no existe, igual se compara contra un hash ficticio para no revelar la cuenta por tiempo de respuesta.
+   */
   async login(email: string, password: string, res: Response, req?: Request): Promise<{ email: string; csrfToken: string }> {
     const normalized = email.trim().toLowerCase();
     const user = await this.adminDao.findAdminByEmail(normalized);
@@ -45,6 +54,7 @@ export class AuthService {
     return { email: user.email, csrfToken };
   }
 
+  /** Resuelve la sesión a partir de la cookie, o null si falta, no existe o ha caducado. */
   async userFromToken(token: string | undefined): Promise<AdminRequestUser | null> {
     if (!token) return null;
     const session = await this.adminDao.findSessionByToken(this.hashToken(token));
@@ -62,6 +72,7 @@ export class AuthService {
     };
   }
 
+  /** Borra la sesión del servidor y limpia la cookie. */
   async logout(sessionId: string | undefined, res: Response): Promise<void> {
     if (sessionId) {
       await this.adminDao.deleteSession(sessionId).catch(() => undefined);
@@ -69,6 +80,7 @@ export class AuthService {
     res.clearCookie(ADMIN_COOKIE, this.cookieOptions());
   }
 
+  /** Compara el CSRF recibido con el de la sesión en tiempo constante. */
   assertCsrf(header: string | undefined, expected: string): void {
     if (!header || header.length !== expected.length) {
       throw new UnauthorizedException('Token CSRF no válido');

@@ -1,31 +1,60 @@
 # Resultado de ejecución de pruebas
 
 **Proyecto:** Behnoush Chocolatería  
-**Fecha:** 9 de diciembre de 2026  
-**Versión base:** `a590ebfcd27cd358d60ba7cf7c5adc6ed4ea58ad`, más cambios locales de preparación  
-**Entorno utilizado:** Node.js 24.22.3, pnpm 9.15.9, Prisma 6.19.3, Chromium Playwright 1.49.1, macOS arm64.
+**Fecha de esta ejecución:** 10 de diciembre de 2026  
+**Base:** rama `dao-version-behnoush`, commit `a83b270ba5b26b60918a3ca43d627f193f271816`, más los cambios locales de comentarios, pruebas, DDL y origen interno de la API.  
+**Entorno:** Node.js 22.23.5, pnpm 9.15.9, Prisma 6.19.3, Playwright 1.49.1 (Chromium 131.0.6778.33), Linux.
 
-## Comando
+Un registro anterior, del 9 de diciembre de 2026 en macOS, hablaba de 14 tests unitarios, 8 de integración y 10 de Chromium. Esa pasada no se ha repetido. Los números de este documento son los de la ejecución del 10 de diciembre, sobre una suite más amplia.
 
-Se ejecutó `CI=true pnpm test` con el gestor pnpm fijado por el proyecto. También se ejecutaron los proyectos Playwright de Chromium de escritorio y móvil; se instalaron los navegadores necesarios para esa comprobación.
+## Comandos
+
+Desde la raíz del repositorio:
+
+```bash
+pnpm test
+```
+
+Eso prepara Prisma y ejecuta Jest en `apps/api`: primero `src/**/*.spec.ts` y después `test/*.e2e-spec.ts`.
+
+Después, con las dependencias de `e2e/` instaladas y solo Chromium:
+
+```bash
+cd e2e
+pnpm exec playwright test --project=chromium-desktop --project=chromium-mobile
+```
+
+El servidor de esas pruebas lo arranca Playwright con `scripts/e2e-server.mjs` en el puerto 4321. No se lanzaron los proyectos Firefox ni WebKit.
+
+Compilación, también desde la raíz, con resultado correcto:
+
+```bash
+pnpm --filter @behonush/api build
+pnpm --filter @behonush/web build
+```
+
+`nest build` terminó sin error. `next build` (Next.js 15.5.29) compiló, comprobó tipos y generó las páginas.
 
 ## Resultado
 
-- **Compilación API:** `nest build` finalizó correctamente después de incorporar el patrón DAO.
-- **Compilación web:** `next build` finalizó correctamente; compiló las rutas de Next.js y comprobó tipos.
-- **Pruebas unitarias:** 4 suites, 14 tests pasaron. Incluye la cobertura añadida para anunciar métodos de pago no disponibles en producción, rechazar el inicio de pagos simulados sin pasarela y denegar la finalización mock.
-- **Pruebas de integración API:** 1 suite, 8 tests pasaron. Se verificaron precios autoritativos, inventario, pagos de prueba, transferencia, autenticación/CSRF, contacto, imágenes y limitación de intentos.
-- **Playwright:** 10 tests de Chromium pasaron en escritorio y móvil; 2 se omitieron porque el propio archivo los reserva para escritorio. Se recorrieron la portada, catálogo, contacto, acceso administrativo, cesta, checkout, edición de producto y el diseño adaptable.
+- **Pruebas unitarias:** 8 suites, 31 tests pasaron. Además de dinero, estados de pago, Redsys y las salvaguardas de producción, cubren el presupuesto de cesta, la creación de pedido, la sesión y el CSRF, y las transiciones de stock en `PaymentStateService`.
+- **Pruebas de integración:** 2 suites, 12 tests pasaron. `shop.e2e-spec.ts` mantiene los 8 casos de precio, inventario, pagos de prueba, transferencia, autenticación, CSRF, contacto e imágenes. `dao.e2e-spec.ts` añade 4 casos de `AdminDao`, `CatalogDao`, `OrderDao`, `SiteContentDao` y `ContactMessageDao` sobre SQLite.
+- **Playwright:** 14 tests de Chromium pasaron (escritorio y móvil). 2 se omitieron porque el archivo los reserva al escritorio: la edición administrativa y la captura de menús. Se recorrieron portada, catálogo, bombones sin precio, contacto, acceso y edición administrativos, cesta, checkout y una anchura de 320 px.
 - **Cobertura:** no se generó informe de cobertura.
 
-## Cambio arquitectónico verificado
+## Arranque local en un solo puerto
 
-Los servicios de negocio delegan el acceso a datos a `AdminDao`, `CatalogDao`, `SiteContentDao`, `OrderDao` y `ContactMessageDao`, definidos en `apps/api/src/prisma/dao/data-access.dao.ts`. Se recompiló la API y se ejecutaron las suites unitarias e integración después de este cambio. Las transacciones de pedidos y pagos siguen coordinadas por los servicios, y las consultas/escrituras de modelos están encapsuladas en DAO.
+Con `SERVE_WEB=true` y el `.env` de ejemplo, las páginas respondían 500 porque Next buscaba la API en el puerto 4318. `scripts/render-start.mjs` y `scripts/e2e-server.mjs` pasan a usar el puerto del propio proceso. Tras ese cambio, en `http://127.0.0.1:4317` y `NODE_ENV=production`:
 
-## Interpretación
+- `/`, `/productos`, `/contacto`, `/carrito` y `/admin/login` respondieron 200.
+- El presupuesto y un pedido de transferencia usaron el precio de la base. Un campo `priceCents` enviado por el cliente fue rechazado.
+- `POST /api/payments/mock/complete` respondió 403.
+- Sin sesión, `/api/admin/orders` respondió 401. Con la cuenta de semilla se marcó el pedido como pagado; sin CSRF, el siguiente cambio respondió 403.
+- El formulario de contacto quedó visible para la sesión de administración.
+- Bizum y tarjeta figuraban como no disponibles; la transferencia, como disponible.
 
-Las dos compilaciones, las pruebas API/unitarias y los recorridos de navegador de Chromium finalizaron correctamente. No se ejecutaron Firefox ni WebKit. El código de preparación crea la base SQLite vacía antes de ejecutar `db push`; los tests de integración también se actualizaron para los productos actuales de la semilla. No se generó cobertura.
+Esta pasada manual no sustituye a las suites. La contraseña usada es la de demostración del `.env.example` y no debe publicarse.
 
-## Evidencia de código añadida
+## Despliegue consultado
 
-`apps/api/src/payments/payments.service.spec.ts` contiene los casos de salvaguardas de producción. `apps/api/test/shop.e2e-spec.ts` contiene los ocho casos de integración pasados. `e2e/tests/shop.spec.ts` contiene los recorridos de interfaz comprobados.
+`https://behonush.onrender.com/api/health` respondió 200 (`{"ok":true,"service":"behonush-api"}`) después de un arranque en frío. También respondieron productos, categorías, textos y métodos de pago. El panel sin cookie respondió 401. Ese servicio es el commit publicado, igual que `a83b270`, y no incluye los cambios locales de esta rama. No se comprobó el disco después de un nuevo despliegue.

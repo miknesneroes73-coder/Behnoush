@@ -31,6 +31,10 @@ export type PaymentStart = {
 
 type OrderWithItems = Order & { items: OrderItem[] };
 
+/**
+ * Inicio y confirmación de pagos: Bizum, tarjeta o transferencia.
+ * Sin pasarela y fuera de producción usa simulación; en producción ese camino queda cerrado.
+ */
 @Injectable()
 export class PaymentsService {
   constructor(
@@ -39,6 +43,7 @@ export class PaymentsService {
     private readonly state: PaymentStateService,
   ) {}
 
+  /** Métodos ofrecidos al checkout según las claves configuradas y el entorno. */
   methods() {
     const stripe = this.stripeConfigured();
     const redsys = this.redsysConfigured();
@@ -60,6 +65,7 @@ export class PaymentsService {
     };
   }
 
+  /** Prepara el siguiente paso de pago de un pedido ya creado. */
   async begin(orderId: string): Promise<PaymentStart> {
     const order = await this.orderDao.findOrder({ where: { id: orderId }, include: { items: true } });
     if (!order) throw new NotFoundException('El pedido no existe');
@@ -75,6 +81,7 @@ export class PaymentsService {
     return this.mock(order, 'mock-stripe');
   }
 
+  /** Cierra un pago simulado. En producción responde prohibido antes de leer el pedido. */
   async completeMock(publicToken: string, outcome: 'paid' | 'failed') {
     if (!this.mockPaymentsAllowed()) {
       throw new ForbiddenException('Los pagos simulados están deshabilitados en producción');
@@ -91,6 +98,7 @@ export class PaymentsService {
     return { paymentStatus: updated.paymentStatus, number: updated.number };
   }
 
+  /** Recibe el webhook firmado de Stripe y actualiza el pedido si el evento es de pago. */
   async stripeWebhook(rawBody: Buffer | undefined, signature: string | undefined) {
     if (!this.stripeConfigured() || !process.env.STRIPE_WEBHOOK_SECRET) {
       throw new BadRequestException('Stripe no está configurado');
@@ -119,6 +127,7 @@ export class PaymentsService {
     return { received: true };
   }
 
+  /** Consulta la sesión de Stripe al volver del checkout y alinea el estado local. */
   async confirmStripe(publicToken: string) {
     const order = await this.orderDao.findOrder({ where: { publicToken } });
     if (!order) throw new NotFoundException('No encontramos ese pedido');
@@ -134,6 +143,7 @@ export class PaymentsService {
     return { paymentStatus: order.paymentStatus };
   }
 
+  /** Valida la firma de la notificación Redsys y aplica el resultado al pedido. */
   async redsysNotification(body: Record<string, string>) {
     if (!this.redsysConfigured()) throw new BadRequestException('Redsys no está configurado');
     const paramsB64 = body.Ds_MerchantParameters || body.DS_MERCHANTPARAMETERS;

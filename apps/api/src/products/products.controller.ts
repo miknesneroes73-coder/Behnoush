@@ -33,6 +33,7 @@ function imageStorage() {
   });
 }
 
+/** Rutas públicas del catálogo y rutas de administración protegidas por sesión y CSRF. */
 @Controller()
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}

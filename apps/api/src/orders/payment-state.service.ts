@@ -11,6 +11,10 @@ import { CatalogDao, OrderDao } from '../prisma/dao/data-access.dao';
 
 type OrderWithItems = Order & { items: OrderItem[] };
 
+/**
+ * Aplica una transición de pago y ajusta el stock reservado.
+ * Devolver stock o volver a reservarlo ocurre en la misma transacción que el cambio de estado.
+ */
 @Injectable()
 export class PaymentStateService {
   constructor(
@@ -19,6 +23,10 @@ export class PaymentStateService {
     private readonly catalogDao: CatalogDao,
   ) {}
 
+  /**
+   * Pasa el pedido a `to` si la transición está permitida.
+   * Un fallo, cancelación o reembolso libera stock; cobrar un pago fallido lo vuelve a reservar.
+   */
   async transition(
     orderId: string,
     to: PaymentStatus,

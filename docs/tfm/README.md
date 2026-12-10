@@ -17,11 +17,10 @@ Este directorio reúne la documentación técnica de entrega del proyecto **Behn
 ## Estado de preparación
 
 - Los cambios de código y pruebas de esta entrega se publican en la versión DAO de Behnoush Chocolatería.
-- Los documentos no afirman que exista una URL de producción activa.
-- Deben completarse los datos del alumno/tutor, ejecutar las pruebas en el entorno preparado y grabar el vídeo antes de la entrega.
+- La ejecución del 10 de diciembre de 2026 confirmó 31 pruebas unitarias, 12 de integración API y 14 comprobaciones Chromium en escritorio y móvil. Dos pruebas se omitieron porque están restringidas al escritorio. No se ejecutaron Firefox ni WebKit.
+- `https://behonush.onrender.com` respondió ese día para el commit publicado `a83b270`. Las capturas locales de Chromium no son esa URL. Los documentos no afirman que el disco gratuito conserve pedidos entre despliegues.
+- Deben completarse los datos del alumno y del tutor, y grabar el vídeo, antes de la entrega.
 - No se incluyen credenciales reales. Configurar secretos propios fuera del repositorio.
-- La ejecución local confirmó 14 pruebas unitarias, 8 de integración API y 10 comprobaciones Chromium en escritorio/móvil. Dos pruebas se omitieron porque están restringidas al escritorio; no se ejecutaron Firefox ni WebKit.
-- Las capturas son de la ejecución local de Chromium y acompañan la evidencia de interfaz; no representan una URL pública.
 
 ## Grafía del nombre
 

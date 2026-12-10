@@ -5,6 +5,7 @@ import { CreateOrderDto, UpdateOrderDto } from './dto';
 import { OrdersService } from './orders.service';
 import { PaymentStateService } from './payment-state.service';
 
+/** Alta pública de pedidos y consulta o actualización reservada a administración. */
 @Controller()
 export class OrdersController {
   constructor(

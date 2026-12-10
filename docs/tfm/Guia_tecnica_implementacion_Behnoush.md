@@ -61,7 +61,7 @@ Para usar PostgreSQL, el README indica:
 3. Levantar el servidor Postgres.
 4. Ejecutar `pnpm db:push` y `pnpm seed`.
 
-`apps/api/prisma/seed.ts` crea la cuenta administrativa inicial si aún no existe y carga ejemplos de catálogo, contenido e imágenes. El catálogo inicial se marca como ejemplo. La semilla no cambia la contraseña de una cuenta existente. El procedimiento documentado usa `prisma db push`; no se localizaron migraciones versionadas de Prisma en el commit revisado.
+`apps/api/prisma/seed.ts` crea la cuenta administrativa inicial si aún no existe y carga ejemplos de catálogo, contenido e imágenes. El catálogo inicial se marca como ejemplo. La semilla no cambia la contraseña de una cuenta existente. El arranque sigue usando `prisma db push`. No hay migraciones incrementales en `prisma/migrations`. La DDL versionada del mismo esquema está en `apps/api/prisma/sql/001_schema_sqlite.sql` y `001_schema_postgresql.sql`; esos archivos no se ejecutan solos. El modo de regenerarlos está en `apps/api/prisma/sql/README.md`.
 
 ## 6. Pruebas existentes y estado de ejecución
 
@@ -69,11 +69,12 @@ El script raíz `pnpm test` ejecuta la preparación de Prisma, pruebas Jest y pr
 
 Cobertura declarada por los archivos:
 
-- Unitarias: conversión y cálculo monetario (`money.spec.ts`), transiciones de pago y stock (`payment-status.spec.ts`), firma y respuesta Redsys (`redsys.spec.ts`).
+- Unitarias: conversión y cálculo monetario (`money.spec.ts`), transiciones de pago y stock (`payment-status.spec.ts` y `payment-state.service.spec.ts`), firma y respuesta Redsys (`redsys.spec.ts`), presupuesto de cesta (`products.service.spec.ts`), creación de pedido (`orders.service.spec.ts`), sesión y CSRF (`auth.service.spec.ts`) y salvaguardas de pago simulado (`payments.service.spec.ts`).
+- Persistencia: `apps/api/test/dao.e2e-spec.ts` ejercita `AdminDao`, `CatalogDao`, `OrderDao`, `SiteContentDao` y `ContactMessageDao` contra SQLite.
 - API: totales y precios autoritativos, rechazo de precio manipulado, pedido y reserva de stock, devolución de stock, transferencia pendiente, acceso administrativo, CSRF, mensajes, edición de contenido/imágenes y limitación de intentos (`apps/api/test/shop.e2e-spec.ts`).
 - Navegador: carga de páginas, catálogo, detalle, edición administrativa, navegación desplegable, anchura de 320 px, cesta y opciones de pago (`e2e/tests/shop.spec.ts`).
 
-Los tests describen evidencia en el repositorio. En la copia local preparada pasaron 14 tests unitarios y los 8 tests de integración/API. En Chromium pasaron 10 casos entre escritorio y móvil; dos se omitieron por configuración del test. No se ejecutaron Firefox ni WebKit. Véase `docs/tfm/resultado-de-ejecucion.md`.
+El 10 de diciembre de 2026, `pnpm test` dejó 31 tests unitarios y 12 de integración en verde. En Chromium pasaron 14 casos entre escritorio y móvil; dos se omitieron por configuración del test. No se ejecutaron Firefox ni WebKit. Véase `docs/tfm/resultado-de-ejecucion.md`.
 
 ## 7. Ejecución mediante Docker Compose
 
@@ -100,7 +101,9 @@ Con HTTPS, configurar `COOKIE_SECURE=auto` o `true`, y definir correctamente los
 
 Variables que el manifiesto deja para configuración privada incluyen `ADMIN_PASSWORD`, `SESSION_SECRET` y `WEB_ORIGIN`. Las claves Stripe/Redsys y la selección de proveedor deben añadirse según el entorno real.
 
-La configuración del repositorio no demuestra que exista un servicio activo. El README advierte que el disco gratuito de Render puede borrarse en cada despliegue. Para conservar pedidos y cargas, usar PostgreSQL externo o almacenamiento persistente compatible. No se debe presentar la URL de un servicio hasta comprobarla en directo.
+El 10 de diciembre de 2026 se consultó `https://behonush.onrender.com`. `/api/health` respondió 200 tras el arranque en frío. El catálogo, las categorías y los textos públicos respondieron 200. Bizum y tarjeta figuraban como no disponibles y la transferencia como disponible. `/api/admin/me` y `/api/admin/products` respondieron 401 sin sesión. Ese despliegue corresponde al commit publicado de `dao-version-behnoush` (`a83b270`), anterior a los cambios de esta rama. El README advierte que el disco gratuito de Render puede borrarse en cada despliegue. Para conservar pedidos y cargas, usar PostgreSQL externo o almacenamiento persistente compatible.
+
+Con `SERVE_WEB=true`, `scripts/render-start.mjs` y `scripts/e2e-server.mjs` fijan `API_INTERNAL_URL` al mismo puerto del proceso. Si se dejara el valor de desarrollo (`http://127.0.0.1:4318`), las páginas generadas en el servidor no encontrarían la API.
 
 ## 10. Pagos
 
@@ -132,6 +135,6 @@ El README indica que la aplicación no guarda datos de tarjeta. Para un entorno 
 
 - La aplicación inicializa una cuenta administrativa única; no hay un sistema de roles diferenciados en el esquema observado.
 - La interfaz editable configura `es` como idioma actual aunque los modelos soportan traducciones.
-- La copia local preparada incorpora `docs/tfm/api-reference.md` y comentarios JSDoc en los DAO. No hay especificación OpenAPI/Swagger generada ni documentación JSDoc extendida al resto de módulos.
+- Hay referencia de API en `docs/tfm/api-reference.md` y comentarios TSDoc en los DAO, servicios, guardas, controladores y funciones de dominio críticas. No hay especificación OpenAPI/Swagger generada. La interfaz Next.js no está comentada método a método.
 - Deben conservarse secretos fuera del repositorio y elegir almacenamiento durable antes de desplegar.
 - La memoria y guía describen el código revisado; cualquier actualización posterior del repositorio requiere volver a verificar versión, comandos y configuración.

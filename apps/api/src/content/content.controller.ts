@@ -50,6 +50,7 @@ function imageFilter(_req: unknown, file: Express.Multer.File, cb: (error: Error
   cb(null, true);
 }
 
+/** Lectura pública de textos del sitio y edición protegida en el panel. */
 @Controller()
 export class ContentController {
   constructor(private readonly content: ContentService) {}

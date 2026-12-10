@@ -18,7 +18,9 @@ if (!process.env.WEB_ORIGIN && process.env.RENDER_EXTERNAL_URL) {
 if (!process.env.PUBLIC_API_URL && process.env.WEB_ORIGIN) {
   process.env.PUBLIC_API_URL = process.env.WEB_ORIGIN;
 }
-if (!process.env.API_INTERNAL_URL) {
+// Con la tienda y la API en el mismo proceso, Next tiene que llamar a este PORT.
+// El API_INTERNAL_URL del .env de desarrollo apunta al puerto separado de `pnpm dev`.
+if (process.env.SERVE_WEB === 'true' || !process.env.API_INTERNAL_URL) {
   process.env.API_INTERNAL_URL = `http://127.0.0.1:${process.env.PORT}`;
 }
 

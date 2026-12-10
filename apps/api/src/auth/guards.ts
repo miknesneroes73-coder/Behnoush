@@ -11,6 +11,10 @@ import { ADMIN_COOKIE, AuthService, type AdminRequestUser } from './auth.service
 
 export type AdminRequest = Request & { admin?: AdminRequestUser };
 
+/**
+ * Deja pasar solo peticiones con una sesión de administración vigente
+ * y deja el usuario en `request.admin`.
+ */
 @Injectable()
 export class AdminGuard implements CanActivate {
   constructor(private readonly auth: AuthService) {}
@@ -27,6 +31,10 @@ export class AdminGuard implements CanActivate {
   }
 }
 
+/**
+ * Exige el token CSRF en métodos que modifican datos.
+ * GET, HEAD y OPTIONS quedan exentos.
+ */
 @Injectable()
 export class CsrfGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {

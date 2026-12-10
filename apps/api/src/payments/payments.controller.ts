@@ -19,6 +19,7 @@ class StripeConfirmDto {
   publicToken!: string;
 }
 
+/** Métodos de pago, simulación y avisos de Stripe y Redsys. */
 @Controller('payments')
 export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
