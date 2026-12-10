@@ -1,0 +1,66 @@
+TFM Behnoush Chocolatería
+Autor: Kim Brian Sorensen
+Fecha de entrega: 11 de diciembre de 2026
+Máster Full Stack — Grupo Atrium
+
+Repositorio: https://github.com/miknesneroes73-coder/Behnoush/tree/dao-version-behnoush
+
+git clone https://github.com/miknesneroes73-coder/Behnoush.git
+cd Behnoush
+git checkout dao-version-behnoush
+
+Este paquete es la entrega. No hace falta activar Render para revisarlo.
+
+Estructura
+----------
+1_Memoria/Memoria_TFM_Behnoush.pdf
+    Memoria: descripción, arquitectura MVC/DAO, diagramas, modelo de datos,
+    plan de pruebas y guía de instalación.
+
+2_Implantacion/
+    Código fuente de la rama dao-version-behnoush (git archive).
+    Incluye README.md, docs/tfm/Guia_tecnica_implementacion_Behnoush.md,
+    apps/api/prisma/sql/ (DDL SQLite y PostgreSQL), .env.example,
+    render.yaml y docker-compose.yml.
+    No incluye node_modules, .env, ni resultados de compilación.
+
+3_Video/demo-behnoush.mp4
+    Demostración con rótulos en español: tienda, cesta, pedido por
+    transferencia, contacto, acceso de administración, restricción del
+    personal y gestión de usuarios. No hay cobro real.
+
+Cómo ejecutarlo
+---------------
+Hace falta Node.js 20 o superior.
+
+    cd 2_Implantacion
+    cp .env.example .env
+    ./start.sh
+
+Tienda: http://127.0.0.1:4317
+API:    http://127.0.0.1:4318/api/health
+Panel:  http://127.0.0.1:4317/admin/login
+Cuenta de cliente: http://127.0.0.1:4317/cuenta
+
+La semilla carga el catálogo de ejemplo y, fuera de producción, las cuentas
+de demostración. Las contraseñas de abajo son ficticias y públicas. No sirven
+para un servicio real. Cámbialas antes de publicar.
+
+Cuentas de demostración
+------------------------
+Panel ADMIN inicial (sale de .env.example):
+    admin@behonush.test / Behonush-demo-8246
+
+Panel ADMIN:
+    admin.taller@example.com / Taller-Admin-8246
+    admin.mostrador@example.com / Mostrador-Admin-8246
+
+Panel STAFF (personal: catálogo y consulta; no cobra, no edita textos ni usuarios):
+    staff.taller@example.com / Taller-Staff-8246
+    staff.mostrador@example.com / Mostrador-Staff-8246
+
+Clientes (ven los pedidos de su correo; no entran en el panel):
+    ana.cliente@example.com / Ana-Cliente-8246
+    luis.cliente@example.com / Luis-Cliente-8246
+
+En producción esas cuentas @example.com no se crean salvo SEED_DEMO_USERS=true.
