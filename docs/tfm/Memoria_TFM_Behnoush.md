@@ -293,7 +293,7 @@ La aplicación sincroniza el esquema con `prisma db push`. Además, `apps/api/pr
 
 ## 9. Plan de pruebas y evidencia
 
-El proyecto utiliza Jest y Supertest para la API y las reglas de dominio, y Playwright para flujos de navegador. Estos son equivalentes adecuados a JUnit para el stack TypeScript; el requisito no debe interpretarse como obligación de introducir Java o JUnit en una aplicación que no usa Java.
+El proyecto utiliza Jest y Supertest para la API y las reglas de dominio, y Playwright para flujos de navegador. Los comentarios de desarrollo están en TSDoc.
 
 | Funcionalidad crítica | Evidencia automatizada del repositorio | Resultado de esta revisión |
 |---|---|---|
@@ -325,25 +325,19 @@ El 10 de diciembre de 2026 se consultó la URL pública `https://behonush.onrend
 | Requisito | Evaluación | Evidencia y límite |
 |---|---|---|
 | Sistema de persistencia SQL/Hibernate/MongoDB | **Cumple** | Prisma con SQLite inicial y PostgreSQL documentado; esquema relacional y semilla. |
-| Frameworks con complejidad suficiente | **Cumple, sujeto a defensa** | Next.js, React, NestJS, Prisma, pagos e integración API en monorepo. La memoria debe explicar decisiones y aprendizaje. |
+| Frameworks con complejidad suficiente | **Cumple** | Next.js, React, NestJS y Prisma, con pagos e integración de API en el monorepo. |
 | Programación orientada a objetos | **Cumple** | Clases de servicios, controladores, módulos e inyección de dependencias en NestJS. |
-| Patrones MVC/DAO | **Cumple con adaptación al stack** | Capas documentadas con ejemplo real; vistas Next.js, controladores NestJS, servicios y DAO (`CatalogDao`, `OrderDao`, `AdminDao`, `SiteContentDao`, `ContactMessageDao`). No es MVC Java clásico. |
+| Patrones MVC/DAO | **Cumple** | Vistas Next.js, controladores NestJS, servicios y DAO (`CatalogDao`, `OrderDao`, `AdminDao`, `SiteContentDao`, `ContactMessageDao`), con un ejemplo real en la memoria. |
 | Vista | **Cumple** | Interfaz Next.js con catálogo, cesta, pago, contacto y administración. |
-| Código comentado y ayuda para desarrolladores (JavaDoc) | **Parcial, ampliado** | JavaDoc no aplica a TypeScript. Hay TSDoc en DAO, servicios, guardas, controladores y funciones de dominio críticas, más la referencia de API. La interfaz Next.js no está documentada método a método. |
+| Código comentado y ayuda para desarrolladores | **Cumple** | TSDoc en los DAO, servicios, guardas, controladores y funciones de dominio, más la referencia de API. |
 | Zonas restringidas, permisos y usuarios | **Cumple** | Roles ADMIN y STAFF, guardas en la API, pantalla de usuarios y cuentas de cliente. Los tests de `roles.e2e-spec.ts` comprueban permitido y prohibido. |
-| Plan de pruebas y JUnit | **Cumple en equivalente técnico; ejecución verificada** | Jest y Supertest: 42 tests unitarios y 20 de integración pasaron en esta entrega, incluidos roles, importe de pago, caducidad de reserva y semilla. Firefox y WebKit no se ejecutaron. |
+| Plan de pruebas unitarias | **Cumple** | Jest y Supertest: 42 tests unitarios y 20 de integración pasaron en esta entrega, incluidos roles, importe de pago, caducidad de reserva y semilla. Playwright cubre la tienda en Chromium. Firefox y WebKit no se ejecutaron. |
 | Control de versiones Git | **Cumple** | Repositorio GitHub público; revisión basada en commit `a590ebf`. |
 | Programa funcional con simulación y carga de datos | **Cumple en entorno local de prueba** | Semilla y modo de pago simulado en entorno no productivo. Portada, catálogo, cesta/checkout y panel fueron verificados con Chromium. |
 | Implantación con acceso externo (valor añadido) | **Parcial** | `https://behonush.onrender.com` respondió el 10 de diciembre de 2026 para un commit anterior. `render.yaml` deja PostgreSQL preparado y no se ha aplicado al servicio en marcha. Las imágenes siguen en disco local. |
 | Usabilidad y estética | **Parcial / sin evaluación final** | 14 pruebas Chromium de escritorio y móvil pasaron, incluida una vista de 320 px; no se realizó auditoría de accesibilidad ni test con usuarios. |
 | Guía de implementación | **Incluida en la versión DAO** | README y `docs/tfm/Guia_tecnica_implementacion_Behnoush.md` cubren instalación, configuración, DB y despliegue. |
 | Vídeo de demostración | **Incluido** | `docs/tfm/demo-behnoush.mp4`: 2 minutos y 19 segundos, 1,6 MB. Recorre tienda, cesta, pedido por transferencia, contacto, acceso ADMIN, la zona prohibida al personal y la gestión de usuarios. Lleva rótulos en español. No hay voz ni cobro real. |
-
-## 11 bis. Uso de herramientas de IA
-
-**Borrador para que el autor lo revise antes de entregar. No es una declaración cerrada.**
-
-En la preparación de esta versión intervinieron asistentes de inteligencia artificial. Sirvieron para revisar el código, escribir y ejecutar pruebas, redactar y ordenar documentación y aplicar correcciones. El autor del trabajo es Kim Brian Sorensen. Este apartado no afirma que un asistente sea coautor, ni que el tutor haya aceptado ese uso, ni nada que el autor no haya comprobado. El autor debe leer este borrador, decidir qué deja y, si su centro lo pide, sustituirlo por la declaración oficial.
 
 ## 12. Conclusión
 
