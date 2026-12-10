@@ -3,6 +3,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import type { Request, Response } from 'express';
 import { AdminDao } from '../prisma/dao/data-access.dao';
+import { isStaffRole, type StaffRole } from './roles';
 
 export const ADMIN_COOKIE = 'behonush_admin';
 const SESSION_MS = 1000 * 60 * 60 * 12;
@@ -10,6 +11,7 @@ const SESSION_MS = 1000 * 60 * 60 * 12;
 export type AdminRequestUser = {
   id: string;
   email: string;
+  role: StaffRole;
   sessionId: string;
   csrfToken: string;
 };
@@ -33,13 +35,16 @@ export class AuthService {
    * Abre sesión si el correo y la contraseña coinciden.
    * Si el usuario no existe, igual se compara contra un hash ficticio para no revelar la cuenta por tiempo de respuesta.
    */
-  async login(email: string, password: string, res: Response, req?: Request): Promise<{ email: string; csrfToken: string }> {
+  async login(email: string, password: string, res: Response, req?: Request): Promise<{ email: string; role: StaffRole; csrfToken: string }> {
     const normalized = email.trim().toLowerCase();
     const user = await this.adminDao.findAdminByEmail(normalized);
     const hash = user?.passwordHash ?? this.dummyHash;
     const matches = await bcrypt.compare(password, hash);
     if (!user || !matches) {
       throw new UnauthorizedException('Correo o contraseña incorrectos');
+    }
+    if (!user.active) {
+      throw new UnauthorizedException('Esta cuenta está desactivada');
     }
 
     const token = randomBytes(32).toString('hex');
@@ -51,14 +56,14 @@ export class AuthService {
         expiresAt: new Date(Date.now() + SESSION_MS),
     });
     this.setCookie(res, token, req);
-    return { email: user.email, csrfToken };
+    return { email: user.email, role: this.staffRole(user.role), csrfToken };
   }
 
   /** Resuelve la sesión a partir de la cookie, o null si falta, no existe o ha caducado. */
   async userFromToken(token: string | undefined): Promise<AdminRequestUser | null> {
     if (!token) return null;
     const session = await this.adminDao.findSessionByToken(this.hashToken(token));
-    if (!session || session.expiresAt.getTime() < Date.now()) {
+    if (!session || session.expiresAt.getTime() < Date.now() || !session.user.active) {
       if (session) {
         await this.adminDao.deleteSession(session.id).catch(() => undefined);
       }
@@ -67,9 +72,14 @@ export class AuthService {
     return {
       id: session.user.id,
       email: session.user.email,
+      role: this.staffRole(session.user.role),
       sessionId: session.id,
       csrfToken: session.csrfToken,
     };
+  }
+
+  private staffRole(role: string): StaffRole {
+    return isStaffRole(role) ? role : 'STAFF';
   }
 
   /** Borra la sesión del servidor y limpia la cookie. */

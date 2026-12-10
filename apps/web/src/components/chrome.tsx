@@ -80,6 +80,9 @@ export function SiteHeader({ content }: { content: ShopContent }) {
               <Link href="/contacto" aria-current={current('/contacto')} onClick={() => setOpen(false)}>
                 Contacto
               </Link>
+              <Link href="/cuenta" aria-current={current('/cuenta')} onClick={() => setOpen(false)}>
+                Cuenta
+              </Link>
             </nav>
           </div>
           <Link
@@ -138,6 +141,7 @@ export function SiteFooter({ content }: { content: ShopContent }) {
             <li><Link href="/carrito">Carrito</Link></li>
             <li><Link href="/pago">Pago</Link></li>
             <li><Link href="/contacto">Contacto</Link></li>
+            <li><Link href="/cuenta">Cuenta de cliente</Link></li>
             <li><Link href="/admin/login">Acceso administración</Link></li>
           </ul>
         </div>

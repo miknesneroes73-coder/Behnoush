@@ -1,5 +1,9 @@
 # Resultado de ejecución de pruebas
 
+Actualización del 10 de diciembre de 2026, después de añadir roles: `pnpm test` dejó **10 suites y 37 tests unitarios** y **3 suites y 15 tests de integración** en verde, incluidos `roles.spec.ts`, `users.service.spec.ts` y `roles.e2e-spec.ts`. Playwright Chromium de escritorio y móvil: **14 pasaron y 2 se omitieron**. Firefox y WebKit no se ejecutaron. El vídeo `docs/tfm/demo-behnoush.mp4` dura 2 minutos y 19 segundos y pesa 1,6 MB.
+
+# Registro anterior de la misma fecha
+
 **Proyecto:** Behnoush Chocolatería  
 **Fecha de esta ejecución:** 10 de diciembre de 2026  
 **Base:** rama `dao-version-behnoush`, commit `a83b270ba5b26b60918a3ca43d627f193f271816`, más los cambios locales de comentarios, pruebas, DDL y origen interno de la API.  

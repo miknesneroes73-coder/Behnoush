@@ -116,6 +116,16 @@ export class OrdersService {
     });
   }
 
+  /** Pedidos cuya dirección coincide con la cuenta de cliente. */
+  async forCustomer(email: string) {
+    const orders = await this.orderDao.findOrders({
+      where: { email: email.toLowerCase() },
+      orderBy: { createdAt: 'desc' },
+      include: { items: true },
+    });
+    return orders.map((order) => this.toPublic(order));
+  }
+
   /** Consulta pública de un pedido por su token opaco. */
   async byToken(token: string) {
     const order = await this.orderDao.findOrder({

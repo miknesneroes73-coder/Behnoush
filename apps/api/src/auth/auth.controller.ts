@@ -29,6 +29,6 @@ export class AuthController {
   @Get('me')
   @UseGuards(AdminGuard)
   me(@Req() req: AdminRequest) {
-    return { email: req.admin!.email, csrfToken: req.admin!.csrfToken };
+    return { email: req.admin!.email, role: req.admin!.role, csrfToken: req.admin!.csrfToken };
   }
 }

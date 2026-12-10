@@ -52,6 +52,8 @@ describe('AuthService', () => {
     findAdminByEmail.mockResolvedValue({
       id: 'admin-1',
       email: 'admin@behonush.test',
+      role: 'ADMIN',
+      active: true,
       passwordHash: bcrypt.hashSync(password, 4),
     });
     const res = { cookie: jest.fn() } as unknown as Response;
@@ -60,12 +62,28 @@ describe('AuthService', () => {
 
     expect(findAdminByEmail).toHaveBeenCalledWith('admin@behonush.test');
     expect(result.email).toBe('admin@behonush.test');
+    expect(result.role).toBe('ADMIN');
     expect(result.csrfToken).toMatch(/^[a-f0-9]{64}$/);
     const session = createSession.mock.calls[0][0];
     expect(session.userId).toBe('admin-1');
     expect(session.tokenHash).toMatch(/^[a-f0-9]{64}$/);
     expect(session.csrfToken).toBe(result.csrfToken);
     expect((res.cookie as jest.Mock).mock.calls[0][2]).toMatchObject({ httpOnly: true, sameSite: 'lax', secure: false });
+  });
+
+  it('rechaza una contraseña correcta si la cuenta está desactivada', async () => {
+    const password = 'clave-correcta-12';
+    findAdminByEmail.mockResolvedValue({
+      id: 'admin-1',
+      email: 'staff.taller@example.com',
+      role: 'STAFF',
+      active: false,
+      passwordHash: bcrypt.hashSync(password, 4),
+    });
+    const res = { cookie: jest.fn() } as unknown as Response;
+
+    await expect(service.login('staff.taller@example.com', password, res)).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(createSession).not.toHaveBeenCalled();
   });
 
   it('descarta una sesión caducada', async () => {

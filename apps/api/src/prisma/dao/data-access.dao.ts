@@ -34,6 +34,31 @@ export class AdminDao {
   deleteSession(id: string) {
     return this.prisma.adminSession.delete({ where: { id } });
   }
+
+  /** Cuenta de panel por id. */
+  findAdminById(id: string) {
+    return this.prisma.adminUser.findUnique({ where: { id } });
+  }
+
+  /** Todas las cuentas del panel, sin la contraseña en la respuesta del servicio. */
+  listAdmins() {
+    return this.prisma.adminUser.findMany({ orderBy: { createdAt: 'asc' } });
+  }
+
+  /** Alta de una cuenta ADMIN o STAFF. */
+  createAdmin(data: Prisma.AdminUserCreateArgs['data']) {
+    return this.prisma.adminUser.create({ data });
+  }
+
+  /** Cambia rol, actividad, nombre o contraseña. */
+  updateAdmin(args: Prisma.AdminUserUpdateArgs) {
+    return this.prisma.adminUser.update(args);
+  }
+
+  /** Administradores activos. Sirve para no dejar el panel sin ninguno. */
+  countActiveAdmins() {
+    return this.prisma.adminUser.count({ where: { role: 'ADMIN', active: true } });
+  }
 }
 
 /**
@@ -219,5 +244,42 @@ export class ContactMessageDao {
   /** Marca un mensaje como leído o no leído. */
   update(args: Prisma.ContactMessageUpdateArgs) {
     return this.prisma.contactMessage.update(args);
+  }
+}
+
+/**
+ * DAO de cuentas de cliente de la tienda y de sus sesiones.
+ * No comparte tabla con el personal del panel.
+ */
+@Injectable()
+export class CustomerDao {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Cliente por correo ya normalizado. */
+  findByEmail(email: string) {
+    return this.prisma.customer.findUnique({ where: { email } });
+  }
+
+  /** Alta de una cuenta de cliente. La contraseña llega ya cifrada. */
+  create(data: Prisma.CustomerCreateArgs['data']) {
+    return this.prisma.customer.create({ data });
+  }
+
+  /** Sesión de cliente. */
+  createSession(data: Prisma.CustomerSessionCreateArgs['data']) {
+    return this.prisma.customerSession.create({ data });
+  }
+
+  /** Sesión y cliente a partir de la huella del token. */
+  findSessionByToken(tokenHash: string) {
+    return this.prisma.customerSession.findUnique({
+      where: { tokenHash },
+      include: { customer: true },
+    });
+  }
+
+  /** Cierra una sesión de cliente. */
+  deleteSession(id: string) {
+    return this.prisma.customerSession.delete({ where: { id } });
   }
 }

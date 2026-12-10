@@ -16,7 +16,7 @@ import { diskStorage } from 'multer';
 import { randomBytes } from 'node:crypto';
 import { extname } from 'node:path';
 import { IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
-import { AdminGuard, CsrfGuard } from '../auth/guards';
+import { AdminGuard, CsrfGuard, Roles, RolesGuard } from '../auth/guards';
 import { ContentService } from './content.service';
 import { defaultLocale } from './content-fields';
 import { uploadDir } from '../uploads';
@@ -61,13 +61,15 @@ export class ContentController {
   }
 
   @Get('admin/content')
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminGuard, RolesGuard)
+  @Roles('ADMIN')
   adminMap(@Query('locale') locale?: string) {
     return this.content.adminFields(locale || defaultLocale());
   }
 
   @Put('admin/content')
-  @UseGuards(AdminGuard, CsrfGuard)
+  @UseGuards(AdminGuard, RolesGuard, CsrfGuard)
+  @Roles('ADMIN')
   async update(@Body() body: UpdateContentDto) {
     const locale = body.locale || defaultLocale();
     const clean: Record<string, string> = {};
@@ -79,7 +81,8 @@ export class ContentController {
   }
 
   @Post('admin/content/:key/image')
-  @UseGuards(AdminGuard, CsrfGuard)
+  @UseGuards(AdminGuard, RolesGuard, CsrfGuard)
+  @Roles('ADMIN')
   @UseInterceptors(
     FileInterceptor('file', {
       storage: imageStorage(),
