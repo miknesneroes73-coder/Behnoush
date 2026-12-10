@@ -74,7 +74,7 @@ Cobertura declarada por los archivos:
 - API: totales y precios autoritativos, rechazo de precio manipulado, pedido y reserva de stock, devolución de stock, transferencia pendiente, acceso administrativo, CSRF, mensajes, edición de contenido/imágenes y limitación de intentos (`apps/api/test/shop.e2e-spec.ts`).
 - Navegador: carga de páginas, catálogo, detalle, edición administrativa, navegación desplegable, anchura de 320 px, cesta y opciones de pago (`e2e/tests/shop.spec.ts`).
 
-El 10 de diciembre de 2026, `pnpm test` dejó 31 tests unitarios y 12 de integración en verde. En Chromium pasaron 14 casos entre escritorio y móvil; dos se omitieron por configuración del test. No se ejecutaron Firefox ni WebKit. Véase `docs/tfm/resultado-de-ejecucion.md`.
+En esta entrega, `pnpm test` dejó 42 tests unitarios y 20 de integración en verde. En Chromium pasaron 14 casos entre escritorio y móvil; dos se omitieron por configuración del test. No se ejecutaron Firefox ni WebKit. Véase `docs/tfm/resultado-de-ejecucion.md`.
 
 ## 7. Ejecución mediante Docker Compose
 

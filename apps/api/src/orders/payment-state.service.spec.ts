@@ -16,30 +16,30 @@ function order(overrides: Record<string, unknown> = {}) {
 
 describe('PaymentStateService.transition', () => {
   let findOrder: jest.Mock;
-  let updateOrder: jest.Mock;
+  let updateOrders: jest.Mock;
   let createPaymentEvent: jest.Mock;
-  let findProduct: jest.Mock;
   let updateProduct: jest.Mock;
+  let reserveStock: jest.Mock;
   let service: PaymentStateService;
 
   beforeEach(() => {
     findOrder = jest.fn();
-    updateOrder = jest.fn().mockImplementation(async (args) => ({ ...order(), ...args.data }));
+    updateOrders = jest.fn().mockResolvedValue({ count: 1 });
     createPaymentEvent = jest.fn().mockResolvedValue({ id: 'event-1' });
-    findProduct = jest.fn();
     updateProduct = jest.fn().mockResolvedValue({});
+    reserveStock = jest.fn().mockResolvedValue({ count: 1 });
     const prisma = {
       $transaction: jest.fn(async (fn: (tx: object) => Promise<unknown>) => fn({})),
     };
     service = new PaymentStateService(
       prisma as unknown as PrismaService,
-      { findOrder, updateOrder, createPaymentEvent } as unknown as OrderDao,
-      { findProduct, updateProduct } as unknown as CatalogDao,
+      { findOrder, updateOrders, createPaymentEvent } as unknown as OrderDao,
+      { updateProduct, reserveStock } as unknown as CatalogDao,
     );
   });
 
   it('devuelve el stock cuando un pago pendiente pasa a fallido', async () => {
-    findOrder.mockResolvedValue(order());
+    findOrder.mockResolvedValueOnce(order()).mockResolvedValueOnce(order({ paymentStatus: 'failed', stockHeld: false }));
 
     const updated = await service.transition('order-1', 'failed', { provider: 'mock', type: 'mock:failed' });
 
@@ -57,7 +57,19 @@ describe('PaymentStateService.transition', () => {
 
     await service.transition('order-1', 'paid', { provider: 'admin', type: 'admin:paid' });
 
-    expect(updateOrder).not.toHaveBeenCalled();
+    expect(updateOrders).not.toHaveBeenCalled();
+    expect(updateProduct).not.toHaveBeenCalled();
+  });
+
+  it('no mueve el stock si otro proceso ya cambió el estado', async () => {
+    findOrder
+      .mockResolvedValueOnce(order())
+      .mockResolvedValueOnce(order({ paymentStatus: 'failed', stockHeld: false }));
+    updateOrders.mockResolvedValue({ count: 0 });
+
+    const updated = await service.transition('order-1', 'failed', { provider: 'mock', type: 'mock:failed' });
+
+    expect(updated.paymentStatus).toBe('failed');
     expect(updateProduct).not.toHaveBeenCalled();
   });
 
@@ -70,25 +82,22 @@ describe('PaymentStateService.transition', () => {
   });
 
   it('vuelve a reservar stock al cobrar un pago que había fallado, si queda existencia', async () => {
-    findOrder.mockResolvedValue(order({ paymentStatus: 'failed', stockHeld: false }));
-    findProduct.mockResolvedValue({ id: 'p1', stock: 2 });
+    findOrder
+      .mockResolvedValueOnce(order({ paymentStatus: 'failed', stockHeld: false }))
+      .mockResolvedValueOnce(order({ paymentStatus: 'paid', stockHeld: true }));
 
     const updated = await service.transition('order-1', 'paid', { provider: 'admin', type: 'admin:paid' });
 
-    expect(updateProduct).toHaveBeenCalledWith(
-      { where: { id: 'p1' }, data: { stock: { decrement: 2 } } },
-      expect.anything(),
-    );
+    expect(reserveStock).toHaveBeenCalledWith('p1', 2, expect.anything());
     expect(updated.stockHeld).toBe(true);
     expect(updated.paymentStatus).toBe('paid');
   });
 
   it('no cobra si al reintentar ya no hay stock', async () => {
     findOrder.mockResolvedValue(order({ paymentStatus: 'failed', stockHeld: false }));
-    findProduct.mockResolvedValue({ id: 'p1', stock: 1 });
+    reserveStock.mockResolvedValue({ count: 0 });
 
     await expect(service.transition('order-1', 'paid', { provider: 'admin', type: 'admin:paid' }))
       .rejects.toBeInstanceOf(BadRequestException);
-    expect(updateOrder).not.toHaveBeenCalled();
   });
 });

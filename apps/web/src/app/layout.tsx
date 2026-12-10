@@ -1,18 +1,15 @@
 import type { Metadata } from 'next';
-import { Cormorant_Garamond, Manrope } from 'next/font/google';
+import '@fontsource/manrope/400.css';
+import '@fontsource/manrope/600.css';
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/500-italic.css';
+import '@fontsource/cormorant-garamond/600-italic.css';
 import './globals.css';
 
-const manrope = Manrope({ subsets: ['latin'], variable: '--font-ui' });
-const cormorant = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['500', '600'],
-  style: ['normal', 'italic'],
-  variable: '--font-display',
-});
-
 export const metadata: Metadata = {
-  title: { default: 'Benush Chocolatière', template: '%s · Benush' },
-  description: 'Benush Chocolatière. Bombones artesanales en Santa Cruz de Tenerife.',
+  title: { default: 'Behnoush', template: '%s · Behnoush' },
+  description: 'Behnoush. Tienda del obrador.',
   icons: { icon: '/favicon.svg' },
 };
 
@@ -21,7 +18,7 @@ export const dynamic = 'force-dynamic';
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
-      <body className={`${manrope.variable} ${cormorant.variable} font-sans`}>{children}</body>
+      <body className="font-sans">{children}</body>
     </html>
   );
 }

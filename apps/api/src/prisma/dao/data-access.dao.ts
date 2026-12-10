@@ -35,6 +35,13 @@ export class AdminDao {
     return this.prisma.adminSession.delete({ where: { id } });
   }
 
+  /** Cierra el resto de sesiones de una cuenta, por ejemplo al cambiar la contraseña. */
+  deleteOtherSessions(userId: string, keepId?: string) {
+    return this.prisma.adminSession.deleteMany({
+      where: { userId, ...(keepId ? { NOT: { id: keepId } } : {}) },
+    });
+  }
+
   /** Cuenta de panel por id. */
   findAdminById(id: string) {
     return this.prisma.adminUser.findUnique({ where: { id } });
@@ -87,6 +94,17 @@ export class CatalogDao {
   /** Inserta un producto, normalmente con su traducción inicial. */
   createProduct<T extends Prisma.ProductCreateArgs>(args: T, tx?: Transaction): Prisma.PrismaPromise<Prisma.ProductGetPayload<T>> {
     return (tx?.product ?? this.prisma.product).create(args) as unknown as Prisma.PrismaPromise<Prisma.ProductGetPayload<T>>;
+  }
+
+  /**
+   * Descuenta stock solo si queda al menos `quantity`.
+   * `count === 0` significa que otra petición se llevó las unidades.
+   */
+  reserveStock(id: string, quantity: number, tx?: Transaction) {
+    return (tx?.product ?? this.prisma.product).updateMany({
+      where: { id, stock: { gte: quantity } },
+      data: { stock: { decrement: quantity } },
+    });
   }
 
   /** Actualiza precio, stock, estado u otros campos del producto. */
@@ -201,6 +219,14 @@ export class OrderDao {
     return this.prisma.order.findMany(args) as Prisma.PrismaPromise<Prisma.OrderGetPayload<T>[]>;
   }
 
+  /**
+   * Cambia el pedido solo si sigue en el estado indicado.
+   * `count === 0` significa que otra petición ya lo movió.
+   */
+  updateOrders(args: Prisma.OrderUpdateManyArgs, tx?: Transaction) {
+    return (tx?.order ?? this.prisma.order).updateMany(args);
+  }
+
   /** Actualiza estado de pago, de preparación o datos de pasarela. */
   updateOrder<T extends Prisma.OrderUpdateArgs>(args: T, tx?: Transaction): Prisma.PrismaPromise<Prisma.OrderGetPayload<T>> {
     return (tx?.order ?? this.prisma.order).update(args) as unknown as Prisma.PrismaPromise<Prisma.OrderGetPayload<T>>;
@@ -216,6 +242,11 @@ export class OrderDao {
       create: { id: 'order', value: 1001 },
       update: { value: { increment: 1 } },
     });
+  }
+
+  /** Busca un evento ya anotado, para no aplicar dos veces el mismo aviso. */
+  findPaymentEvent(where: Prisma.PaymentEventWhereInput, tx?: Transaction) {
+    return (tx?.paymentEvent ?? this.prisma.paymentEvent).findFirst({ where });
   }
 
   /** Anota un evento de pago (pasarela, simulación o cambio manual). */

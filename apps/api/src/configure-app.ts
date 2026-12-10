@@ -20,10 +20,16 @@ function firstMessage(errors: ValidationError[]): string {
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix('api');
   const expressApp = app as NestExpressApplication;
-  expressApp.set('trust proxy', 1);
-  app.use((req: Request, res: Response, next: NextFunction) => {
-    if (!req.path.startsWith('/api')) return next();
-    return helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } })(req, res, next);
+  const trust = process.env.TRUST_PROXY;
+  expressApp.set('trust proxy', trust && trust !== '0' && trust !== 'false' ? Number(trust) || false : false);
+  app.use(helmet({
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  }));
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    next();
   });
   app.use(cookieParser());
   app.useGlobalPipes(
@@ -35,6 +41,10 @@ export function configureApp(app: INestApplication): void {
     }),
   );
   expressApp.useStaticAssets(uploadDir(), { prefix: '/uploads' });
-  const origin = process.env.WEB_ORIGIN;
-  app.enableCors({ origin: origin && origin.length > 0 ? origin : true, credentials: true });
+  const origin = process.env.WEB_ORIGIN?.trim();
+  const allowList = origin ? origin.split(',').map((item) => item.trim()).filter(Boolean) : [];
+  app.enableCors({
+    origin: allowList.length > 0 ? allowList : false,
+    credentials: true,
+  });
 }

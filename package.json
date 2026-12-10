@@ -2,7 +2,7 @@
   "name": "behonush",
   "private": true,
   "version": "1.0.0",
-  "description": "Tienda web de Behonush, chocolate artesano en las Islas Canarias.",
+  "description": "Tienda web de Behnoush, chocolate artesano en las Islas Canarias.",
   "scripts": {
     "dev": "pnpm --filter @behonush/api db:push && pnpm --filter @behonush/api seed && pnpm --parallel --filter @behonush/api --filter @behonush/web dev",
     "db:push": "pnpm --filter @behonush/api db:push",
@@ -17,5 +17,10 @@
   "engines": {
     "node": ">=20"
   },
-  "packageManager": "pnpm@9.15.9"
+  "packageManager": "pnpm@9.15.9",
+  "pnpm": {
+    "overrides": {
+      "postcss": "8.5.18"
+    }
+  }
 }

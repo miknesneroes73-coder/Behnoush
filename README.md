@@ -1,6 +1,6 @@
-# Behonush
+# Behnoush
 
-Tienda web de **Behonush**, un obrador pequeño de chocolate en Santa Cruz de Tenerife. La cocina se ve desde la calle, a través del cristal. La interfaz de la tienda está en español. Los textos fijos de la interfaz viven en `apps/web/src/messages/es.json` para poder añadir otro idioma después. Los productos, precios, fotos, categorías, stock, textos de la portada y los datos de contacto salen de la base de datos y se editan en el panel de administración.
+Tienda web de **Behnoush**, un obrador pequeño de chocolate en Santa Cruz de Tenerife. La cocina se ve desde la calle, a través del cristal. La interfaz de la tienda está en español. Los textos fijos de la interfaz viven en `apps/web/src/messages/es.json` para poder añadir otro idioma después. Los productos, precios, fotos, categorías, stock, textos de la portada y los datos de contacto salen de la base de datos y se editan en el panel de administración.
 
 El catálogo inicial es **dato de ejemplo**. La tienda lo marca con un aviso que también se puede borrar desde administración.
 

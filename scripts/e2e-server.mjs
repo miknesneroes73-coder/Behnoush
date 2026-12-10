@@ -10,6 +10,8 @@ rmSync(join(dataDir, 'behonush.db'), { force: true });
 
 // Keep the optimized build and static serving, while allowing local mock payments for browser tests.
 process.env.NODE_ENV = 'test';
+process.env.PAYMENTS_MOCK = 'true';
+process.env.TRUST_PROXY = '0';
 process.env.SERVE_WEB = 'true';
 process.env.PORT = process.env.PORT || '4317';
 process.env.COOKIE_SECURE = 'false';

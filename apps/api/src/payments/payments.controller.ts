@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Headers, Post, Req } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { RawBodyRequest } from '@nestjs/common';
 import { IsIn, IsString, MinLength } from 'class-validator';
 import type { Request } from 'express';
@@ -21,6 +22,7 @@ class StripeConfirmDto {
 
 /** Métodos de pago, simulación y avisos de Stripe y Redsys. */
 @Controller('payments')
+@Throttle({ default: { limit: 20, ttl: 60_000 } })
 export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 

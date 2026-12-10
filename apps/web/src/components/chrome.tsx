@@ -47,7 +47,7 @@ export function SiteHeader({ content }: { content: ShopContent }) {
       <header className="site-header">
         <div className="wrap header-inner">
           <Link className="brand" href="/" onClick={() => setOpen(false)}>
-            <img src="/brand/logo.jpg" alt={content.shop_name ? `${content.shop_name} ${content.brand_tag || ''}`.trim() : 'Benush Chocolatière'} />
+            <img src="/brand/logo.jpg" alt={content.shop_name ? `${content.shop_name} ${content.brand_tag || ''}`.trim() : 'Behnoush'} />
           </Link>
           <div className="nav-menu" ref={rootRef}>
             <button
@@ -127,7 +127,7 @@ export function SiteFooter({ content }: { content: ShopContent }) {
             <img src="/mark.svg" alt="" width={42} height={42} />
             <span className="brand-text">
               <span className="brand-name" style={{ color: '#f6f0e6' }}>
-                {content.shop_name || 'Behonush'}
+                {content.shop_name || 'Behnoush'}
               </span>
               <span className="brand-tag">{content.footer_tag || 'Hecho a la vista'}</span>
             </span>
@@ -204,7 +204,7 @@ export function MapCard({ content }: { content: ShopContent }) {
     <div className="map-placeholder" role="img" aria-label={cityLine || 'Mapa de la tienda'}>
       <span className="pin" />
       <div className="map-card">
-        <strong>{content.shop_name || 'Behonush'}</strong>
+        <strong>{content.shop_name || 'Behnoush'}</strong>
         {cityLine}
         <br />
         {content.contact_map_url ? <span className="tag-ejemplo">Abrir mapa</span> : <span className="tag-ejemplo">Ubicación de ejemplo</span>}

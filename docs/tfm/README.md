@@ -17,7 +17,7 @@ Este directorio reúne la documentación técnica de entrega del proyecto **Behn
 ## Estado de preparación
 
 - Los cambios de código y pruebas de esta entrega se publican en la versión DAO de Behnoush Chocolatería.
-- La ejecución del 10 de diciembre de 2026 confirmó 37 pruebas unitarias, 15 de integración API y 14 comprobaciones Chromium en escritorio y móvil. Dos pruebas se omitieron porque están restringidas al escritorio. No se ejecutaron Firefox ni WebKit.
+- La ejecución de esta entrega confirmó 42 pruebas unitarias, 20 de integración API y 14 comprobaciones Chromium en escritorio y móvil. Dos pruebas se omitieron porque están restringidas al escritorio. No se ejecutaron Firefox ni WebKit.
 - `https://behonush.onrender.com` respondió ese día para el commit publicado `a83b270`. Las capturas locales de Chromium no son esa URL. Los documentos no afirman que el disco gratuito conserve pedidos entre despliegues.
 - La memoria está a nombre de Kim Brian Sorensen, con fecha de entrega 11 de diciembre de 2026. No incluye tutor.
 - El vídeo de demostración está en `demo-behnoush.mp4`.
@@ -25,4 +25,4 @@ Este directorio reúne la documentación técnica de entrega del proyecto **Behn
 
 ## Grafía del nombre
 
-Se mantiene **Behnoush Chocolatería** en la memoria académica, conforme al nombre del repositorio indicado para la revisión. El código y los archivos originales contienen variantes de marca (`Behonush`, `Behnoush` y `Benush`). No se ha cambiado el texto de marca de la interfaz sin confirmación del titular.
+El nombre del proyecto es **Behnoush**. La grafía comercial de la tienda se conserva solo en los datos de contacto (por ejemplo `benush.es`). La URL `https://behonush.onrender.com` es el servicio de despliegue y no se renombra. La marca, el logotipo, las fotos de producto y esos datos de contacto se usan con permiso de la titular.

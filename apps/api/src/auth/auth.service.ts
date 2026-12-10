@@ -1,8 +1,9 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import type { Request, Response } from 'express';
 import { AdminDao } from '../prisma/dao/data-access.dao';
+import { clearLoginAttempts, loginAttemptKey, recordLoginFailure, tooManyLoginAttempts } from './login-attempts';
 import { isStaffRole, type StaffRole } from './roles';
 
 export const ADMIN_COOKIE = 'behonush_admin';
@@ -37,12 +38,20 @@ export class AuthService {
    */
   async login(email: string, password: string, res: Response, req?: Request): Promise<{ email: string; role: StaffRole; csrfToken: string }> {
     const normalized = email.trim().toLowerCase();
+    const attemptKey = loginAttemptKey(normalized, req?.ip);
+    const limit = Number(process.env.LOGIN_THROTTLE_LIMIT || 5);
+    const ttl = Number(process.env.LOGIN_THROTTLE_TTL_MS || 600000);
+    if (tooManyLoginAttempts(attemptKey, Date.now(), limit, ttl)) {
+      throw new HttpException('Demasiados intentos', 429);
+    }
     const user = await this.adminDao.findAdminByEmail(normalized);
     const hash = user?.passwordHash ?? this.dummyHash;
     const matches = await bcrypt.compare(password, hash);
     if (!user || !matches) {
+      recordLoginFailure(attemptKey, Date.now(), ttl);
       throw new UnauthorizedException('Correo o contraseña incorrectos');
     }
+    clearLoginAttempts(attemptKey);
     if (!user.active) {
       throw new UnauthorizedException('Esta cuenta está desactivada');
     }

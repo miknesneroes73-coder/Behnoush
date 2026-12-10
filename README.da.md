@@ -1,6 +1,6 @@
-# Behonush
+# Behnoush
 
-Webshop for **Behonush**, et lille chokoladeværksted i Santa Cruz de Tenerife. Køkkenet kan ses fra gaden gennem ruden. Butikkens grænseflade er på spansk. Faste tekster ligger i `apps/web/src/messages/es.json`, så et nyt sprog kan tilføjes senere. Produkter, priser, billeder, kategorier, lager, forsidetekster og kontaktoplysninger kommer fra databasen og rettes i administrationen.
+Webshop for **Behnoush**, et lille chokoladeværksted i Santa Cruz de Tenerife. Køkkenet kan ses fra gaden gennem ruden. Butikkens grænseflade er på spansk. Faste tekster ligger i `apps/web/src/messages/es.json`, så et nyt sprog kan tilføjes senere. Produkter, priser, billeder, kategorier, lager, forsidetekster og kontaktoplysninger kommer fra databasen og rettes i administrationen.
 
 Startkataloget er **eksempeldata**. Butikken viser et banner, som også kan slettes i administrationen.
 

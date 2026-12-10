@@ -42,7 +42,23 @@ export class PaymentStateService {
       }
       if (order.paymentStatus === to) return order;
 
-      if (releasesStock(order.paymentStatus, to) && order.stockHeld) {
+      const from = order.paymentStatus;
+      const stockHeld = releasesStock(from, to) ? false : reholdsStock(from, to) ? true : order.stockHeld;
+      const changed = await this.orderDao.updateOrders({
+        where: { id: order.id, paymentStatus: from },
+        data: {
+          paymentStatus: to,
+          stockHeld,
+          fulfillment: to === 'cancelled' ? 'cancelled' : order.fulfillment,
+        },
+      }, tx);
+      if (changed.count !== 1) {
+        const current = await this.orderDao.findOrder({ where: { id: order.id }, include: { items: true } }, tx);
+        if (current?.paymentStatus === to) return current;
+        throw new BadRequestException('El pedido ya cambió de estado');
+      }
+
+      if (releasesStock(from, to) && order.stockHeld) {
         for (const item of order.items) {
           if (!item.productId) continue;
           await this.catalogDao.updateProduct({
@@ -52,35 +68,18 @@ export class PaymentStateService {
         }
       }
 
-      if (reholdsStock(order.paymentStatus, to)) {
+      if (reholdsStock(from, to)) {
         for (const item of order.items) {
           if (!item.productId) continue;
-          const product = await this.catalogDao.findProduct({ where: { id: item.productId } }, tx);
-          if (!product || product.stock < item.quantity) {
+          const reserved = await this.catalogDao.reserveStock(item.productId, item.quantity, tx);
+          if (reserved.count !== 1) {
             throw new BadRequestException(`No hay stock suficiente para cobrar «${item.name}»`);
           }
-          await this.catalogDao.updateProduct({
-            where: { id: product.id },
-            data: { stock: { decrement: item.quantity } },
-          }, tx);
         }
       }
 
-      const stockHeld = releasesStock(order.paymentStatus, to)
-        ? false
-        : reholdsStock(order.paymentStatus, to)
-          ? true
-          : order.stockHeld;
-
-      const updated = await this.orderDao.updateOrder({
-        where: { id: order.id },
-        data: {
-          paymentStatus: to,
-          stockHeld,
-          fulfillment: to === 'cancelled' ? 'cancelled' : order.fulfillment,
-        },
-        include: { items: true },
-      }, tx);
+      const updated = await this.orderDao.findOrder({ where: { id: order.id }, include: { items: true } }, tx);
+      if (!updated) throw new BadRequestException('El pedido no existe');
       await this.orderDao.createPaymentEvent({
         data: {
           orderId: order.id,

@@ -1,5 +1,7 @@
 /* Behonush — visual system aligned with the approved mockups */
 :root {
+  --font-ui: 'Manrope', system-ui, sans-serif;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
   --cacao: #232323;
   --chocolate: #232323;
   --cocoa: #7a7a7a;

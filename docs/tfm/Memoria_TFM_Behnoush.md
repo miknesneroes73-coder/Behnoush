@@ -9,7 +9,7 @@ Fecha de revisión técnica: 10 de diciembre de 2026
 Fecha de entrega: 11 de diciembre de 2026  
 Repositorio: https://github.com/miknesneroes73-coder/Behnoush/tree/dao-version-behnoush
 
-> **Estado del documento:** memoria de Kim Brian Sorensen, con fecha de entrega 11 de diciembre de 2026. La verificación de API de esta preparación, en Linux con Node.js 22.23.5 y pnpm 9.15.9, dejó 37 tests unitarios y 15 de integración en verde. El detalle de navegador está en el resultado de ejecución. Firefox y WebKit no se ejecutaron. El servicio público `https://behonush.onrender.com` corresponde a un commit anterior; el blueprint con PostgreSQL de `render.yaml` no se ha aplicado a ese servicio.
+> **Estado del documento:** memoria de Kim Brian Sorensen, con fecha de entrega 11 de diciembre de 2026. La verificación de API de esta preparación, en Linux con Node.js 22.23.5 y pnpm 9.15.9, dejó 42 tests unitarios (12 suites) y 20 de integración (4 suites) en verde. El detalle de navegador está en el resultado de ejecución. Firefox y WebKit no se ejecutaron. El servicio público `https://behonush.onrender.com` corresponde a un commit anterior; el blueprint con PostgreSQL de `render.yaml` no se ha aplicado a ese servicio.
 
 ## Resumen
 
@@ -17,7 +17,7 @@ Behnoush es una aplicación web de comercio electrónico para un obrador de choc
 
 La aplicación administra productos, categorías, contenido del sitio, pedidos, pagos y mensajes de contacto. Incluye una cuenta administrativa inicial, sesiones protegidas y protección CSRF. Para pagos contempla transferencia bancaria, Redsys y Stripe Checkout. En desarrollo/pruebas permite una simulación sin cobro real; en producción no presenta Bizum/tarjeta como disponibles si falta una pasarela y bloquea la finalización simulada.
 
-El proyecto tiene base técnica suficiente para defender competencias full stack: separación entre aplicación web y API, persistencia relacional, operaciones de comercio, roles de usuario, integración de pagos y pruebas con Jest, Supertest y Playwright. Las compilaciones, 37 tests unitarios, 15 de integración y 14 recorridos Chromium de esta revisión pasaron. Sigue pendiente una auditoría de accesibilidad. El servicio público anterior no aplica todavía el PostgreSQL del blueprint.
+El proyecto tiene base técnica suficiente para defender competencias full stack: separación entre aplicación web y API, persistencia relacional, operaciones de comercio, roles de usuario, integración de pagos y pruebas con Jest, Supertest y Playwright. Las compilaciones, 42 tests unitarios, 20 de integración y los recorridos Chromium de esta revisión pasaron. Sigue pendiente una auditoría de accesibilidad. El servicio público anterior no aplica todavía el PostgreSQL del blueprint.
 
 ## 1. Contexto y finalidad
 
@@ -56,6 +56,22 @@ No hay pasarela de pago real configurada en el código revisado. El 10 de diciem
 4. El sistema debe registrar el método y estado de pago y actualizar el pedido a partir de la pasarela o de la administración.
 5. El área administrativa debe permitir mantener catálogo, contenido, pedidos y mensajes.
 6. El formulario público de contacto debe almacenar mensajes para consulta administrativa.
+7. El panel debe distinguir al menos un administrador y un personal con menos permisos.
+8. Una reserva de stock sin pagar debe caducar, y un aviso de pago no debe aceptar un importe distinto del pedido.
+
+La palabra «debe» formula el requisito. La tabla dice con qué prueba existente se comprueba y el resultado de la ejecución de esta entrega. Solo figuran pruebas que pasaron.
+
+| Requisito | Cómo se verifica | Resultado |
+| --- | --- | --- |
+| El visitante debe poder explorar el catálogo | `e2e/tests/shop.spec.ts`, «home, catalogue, contact and admin login load» | pasa |
+| El cliente debe poder preparar una cesta y enviar un pedido | `apps/api/test/shop.e2e-spec.ts`, «crea un pedido con el precio de la base de datos y reserva el stock»; `e2e/tests/shop.spec.ts`, «adding a product updates the cart count and checkout lists payment methods» | pasa |
+| El servidor debe usar el precio de la base | `apps/api/test/shop.e2e-spec.ts`, «rechaza un precio enviado por el cliente»; `apps/api/src/products/products.service.spec.ts`, «usa el precio guardado y suma líneas distintas» | pasa |
+| El sistema debe registrar el pago y rechazar un importe ajeno | `apps/api/test/shop.e2e-spec.ts`, «deja la transferencia pendiente hasta que administración la marca pagada»; `apps/api/test/security.e2e-spec.ts`, «rechaza un aviso Redsys cuyo importe no es el del pedido»; `apps/api/src/payments/payment-amount.spec.ts`, «rechaza un importe o una moneda distintos» | pasa |
+| El área administrativa debe mantener catálogo, pedidos y mensajes, con roles | `apps/api/test/roles.e2e-spec.ts`, «deja al personal gestionar el catálogo y le niega usuarios, textos y cobros»; `apps/api/test/shop.e2e-spec.ts`, «guarda el mensaje de contacto y lo muestra en administración» | pasa |
+| El contacto debe guardarse y el acceso debe limitarse | `apps/api/test/shop.e2e-spec.ts`, «limita los intentos de acceso y el formulario de contacto»; `apps/api/test/security.e2e-spec.ts`, «no deja que X-Forwarded-For reinicie el límite de acceso» | pasa |
+| La reserva impagada debe caducar y la semilla no debe pisar el stock | `apps/api/test/security.e2e-spec.ts`, «libera el stock de una transferencia pendiente demasiado antigua» y «no pisa el stock al volver a sembrar sin SEED_OVERWRITE» | pasa |
+| La simulación de pago debe ser explícita | `apps/api/src/payments/payments.service.spec.ts`, «does not advertise a simulation unless PAYMENTS_MOCK is explicit» y «rejects simulated payment completion in production before reading an order» | pasa |
+| CORS no debe reflejar un origen desconocido | `apps/api/test/security.e2e-spec.ts`, «no refleja un origen desconocido en CORS» | pasa |
 
 Estas necesidades se deducen de las rutas, servicios, modelos y pantallas presentes.
 
@@ -206,6 +222,24 @@ Además existen `SiteContent`, `Counter` y `ContactMessage`. Los importes se alm
 4. Se reserva el stock y el servicio de pagos selecciona transferencia, pasarela o modo de demostración según la configuración.
 5. Los webhooks o la confirmación correspondiente actualizan el estado del pago; los cambios de estado gestionan la devolución o reserva de stock.
 
+```mermaid
+sequenceDiagram
+  participant Cliente
+  participant Orders as OrdersService
+  participant DAO as OrderDao y CatalogDao
+  participant Pay as PaymentsService
+  participant Pasarela as Stripe o Redsys
+  Cliente->>Orders: POST /api/orders
+  Orders->>DAO: lee precio y reserva stock si queda existencia
+  Orders-->>Cliente: pedido pendiente
+  Cliente->>Pay: inicio de pago
+  Pay->>Pasarela: sesión o formulario
+  Pasarela->>Pay: webhook firmado
+  Pay->>Pay: comprueba importe, moneda y referencia
+  Pay->>Orders: transición idempotente
+  Orders->>DAO: libera o mantiene el stock
+```
+
 Este flujo se basa en `apps/api/src/orders/orders.service.ts`, `apps/api/src/orders/payment-state.service.ts` y `apps/api/src/payments/payments.service.ts`.
 
 ## 6. Seguridad y gestión de usuarios
@@ -221,7 +255,23 @@ La pantalla `/admin/usuarios` lista las cuentas, permite crearlas, cambiar el ro
 
 La clientela tiene otra tabla y otra cookie (`/cuenta`). Sirve para consultar los pedidos hechos con ese correo. Comprar no exige cuenta y esa sesión no entra en el panel.
 
-La semilla, fuera de producción, carga varias cuentas `@example.com` con contraseñas públicas de demostración. Están documentadas en el README como datos ficticios. En producción no se crean salvo `SEED_DEMO_USERS=true`. La cuenta inicial sigue saliendo de `ADMIN_EMAIL` y `ADMIN_PASSWORD`.
+La semilla, fuera de producción, carga varias cuentas `@example.com` con contraseñas públicas de demostración. Están documentadas en el README como datos ficticios. En producción no se crean salvo `SEED_DEMO_USERS=true`. La cuenta inicial sigue saliendo de `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Volver a sembrar no cambia precios, stock ni textos salvo `SEED_OVERWRITE=true`, y no cambia la contraseña de administración salvo `ADMIN_RESET_PASSWORD=true`.
+
+### Modelo de amenazas y lo que queda limitado
+
+Los activos son el dinero del pedido, el stock, los datos del cliente, la sesión de administración y los textos de cobro. Quien llama a la API sin sesión es un visitante no fiable. La pasarela solo se cree si la firma, el importe, la moneda y la referencia coinciden con el pedido guardado.
+
+En esta entrega se cerró, con pruebas, lo siguiente: límite global de peticiones y uno más estricto en pedidos y pagos; caducidad de reservas impagadas; reserva de stock condicionada a que queden unidades; transición de pago que no se aplica dos veces; simulación solo con `PAYMENTS_MOCK=true` y nunca en producción; `trust proxy` apagado salvo `TRUST_PROXY`; bloqueo de acceso por correo e IP; CORS limitado a `WEB_ORIGIN`; y cabeceras que impiden encajar la tienda en otro sitio.
+
+Sigue limitado, y no forma parte de esta entrega: el servicio público `https://behonush.onrender.com` sigue siendo el despliegue anterior y no se ha tocado. El blueprint de PostgreSQL no está aplicado. No hay copia de seguridad automatizada ni almacén de objetos para las fotos. No hay política de privacidad ni borrado de datos personales. Firefox y WebKit no se ejecutaron aquí. Algunas dependencias transitivas de Prisma siguen con avisos altos que no se han forzado para no romper el cliente.
+
+## 6 bis. Limitaciones conocidas
+
+- Un solo idioma de interfaz (`es`), aunque el modelo admite más.
+- El personal no cobra pedidos ni edita textos. No hay más roles.
+- La cuenta de cliente lista pedidos por correo. Comprar no exige cuenta.
+- Los pagos reales necesitan claves de Stripe o Redsys y un IBAN verdadero. La demostración no cobra.
+- `https://behonush.onrender.com` es la URL del servicio ya publicado. Esta rama no se ha desplegado ahí.
 
 El repositorio contiene credenciales de demostración en `.env.example` y valores de desarrollo en Docker Compose. No deben utilizarse en un despliegue público. El script de inicio para Render rechaza la contraseña de ejemplo y una clave de sesión con el marcador de ejemplo, pero esta comprobación específica no protege automáticamente cualquier otra plataforma. En la copia local preparada, el servicio ya devuelve los métodos Bizum/tarjeta como no disponibles en producción cuando faltan pasarelas, rechaza iniciar esos pagos y deniega la ruta de finalización simulada. La transferencia bancaria sigue disponible.
 
@@ -235,6 +285,8 @@ Los tests de navegador incluyen comprobaciones de menú, cesta, pago y tamaños 
 
 `apps/api/prisma/schema.prisma` declara SQLite como proveedor inicial. El script `scripts/prepare-prisma.mjs` prepara el esquema activo para SQLite o PostgreSQL según `DB_PROVIDER`. El README documenta la alternativa PostgreSQL y el comando de sincronización.
 
+La marca, el logotipo, las fotografías de producto y los datos de contacto se usan con permiso de la titular del negocio. El detalle está en `CREDITS.md`. La grafía del proyecto es Behnoush. La de la tienda se conserva en los datos de contacto, por ejemplo `benush.es`. La URL de despliegue `https://behonush.onrender.com` no se ha renombrado.
+
 `apps/api/prisma/seed.ts` crea la cuenta administrativa inicial y carga categorías, productos, textos e imágenes de ejemplo. El catálogo de ejemplo aparece marcado en la interfaz para distinguirlo del contenido definitivo. La semilla no sustituye una política de copias ni un plan de migración.
 
 La aplicación sincroniza el esquema con `prisma db push`. Además, `apps/api/prisma/sql/` guarda la DDL versionada generada desde el mismo esquema: `001_schema_sqlite.sql` y `001_schema_postgresql.sql`. Esos scripts no se ejecutan solos al arrancar; documentan la implantación y pueden aplicarse a un motor vacío. No hay carpeta `prisma/migrations` de migraciones incrementales.
@@ -245,8 +297,8 @@ El proyecto utiliza Jest y Supertest para la API y las reglas de dominio, y Play
 
 | Funcionalidad crítica | Evidencia automatizada del repositorio | Resultado de esta revisión |
 |---|---|---|
-| Totales, presupuesto, pedido, sesión, roles, transiciones de stock y pagos mock | Tests Jest en `apps/api/src/**` | 10 suites, 37 tests unitarios pasaron el 10 de diciembre de 2026. |
-| Precio autoritativo, reserva de stock, pago fallido y transferencia | `apps/api/test/shop.e2e-spec.ts` | Incluidos en los 15 tests de integración, que pasaron con SQLite. |
+| Totales, presupuesto, pedido, sesión, roles, transiciones de stock y pagos mock | Tests Jest en `apps/api/src/**` | 12 suites, 42 tests unitarios pasaron en esta entrega. |
+| Precio autoritativo, reserva de stock, pago fallido y transferencia | `apps/api/test/shop.e2e-spec.ts` | Incluidos en los 20 tests de integración, que pasaron con SQLite. |
 | DAO de administración, catálogo, pedidos, contenido y contacto | `apps/api/test/dao.e2e-spec.ts` | 4 tests de integración contra SQLite pasaron. |
 | Roles: STAFF frente a ADMIN, alta y baja de cuentas, pedidos del cliente | `apps/api/test/roles.e2e-spec.ts` | 3 tests de integración pasaron. |
 | Acceso administrativo, CSRF, contacto e imágenes | `apps/api/test/shop.e2e-spec.ts` | Cubiertos por la suite de integración; pasaron. |
@@ -279,7 +331,7 @@ El 10 de diciembre de 2026 se consultó la URL pública `https://behonush.onrend
 | Vista | **Cumple** | Interfaz Next.js con catálogo, cesta, pago, contacto y administración. |
 | Código comentado y ayuda para desarrolladores (JavaDoc) | **Parcial, ampliado** | JavaDoc no aplica a TypeScript. Hay TSDoc en DAO, servicios, guardas, controladores y funciones de dominio críticas, más la referencia de API. La interfaz Next.js no está documentada método a método. |
 | Zonas restringidas, permisos y usuarios | **Cumple** | Roles ADMIN y STAFF, guardas en la API, pantalla de usuarios y cuentas de cliente. Los tests de `roles.e2e-spec.ts` comprueban permitido y prohibido. |
-| Plan de pruebas y JUnit | **Cumple en equivalente técnico; ejecución verificada** | Jest y Supertest: 37 tests unitarios y 15 de integración pasaron el 10 de diciembre de 2026, incluidos los de roles. Firefox y WebKit no se ejecutaron. |
+| Plan de pruebas y JUnit | **Cumple en equivalente técnico; ejecución verificada** | Jest y Supertest: 42 tests unitarios y 20 de integración pasaron en esta entrega, incluidos roles, importe de pago, caducidad de reserva y semilla. Firefox y WebKit no se ejecutaron. |
 | Control de versiones Git | **Cumple** | Repositorio GitHub público; revisión basada en commit `a590ebf`. |
 | Programa funcional con simulación y carga de datos | **Cumple en entorno local de prueba** | Semilla y modo de pago simulado en entorno no productivo. Portada, catálogo, cesta/checkout y panel fueron verificados con Chromium. |
 | Implantación con acceso externo (valor añadido) | **Parcial** | `https://behonush.onrender.com` respondió el 10 de diciembre de 2026 para un commit anterior. `render.yaml` deja PostgreSQL preparado y no se ha aplicado al servicio en marcha. Las imágenes siguen en disco local. |
@@ -287,9 +339,15 @@ El 10 de diciembre de 2026 se consultó la URL pública `https://behonush.onrend
 | Guía de implementación | **Incluida en la versión DAO** | README y `docs/tfm/Guia_tecnica_implementacion_Behnoush.md` cubren instalación, configuración, DB y despliegue. |
 | Vídeo de demostración | **Incluido** | `docs/tfm/demo-behnoush.mp4`: 2 minutos y 19 segundos, 1,6 MB. Recorre tienda, cesta, pedido por transferencia, contacto, acceso ADMIN, la zona prohibida al personal y la gestión de usuarios. Lleva rótulos en español. No hay voz ni cobro real. |
 
+## 11 bis. Uso de herramientas de IA
+
+**Borrador para que el autor lo revise antes de entregar. No es una declaración cerrada.**
+
+En la preparación de esta versión intervinieron asistentes de inteligencia artificial. Sirvieron para revisar el código, escribir y ejecutar pruebas, redactar y ordenar documentación y aplicar correcciones. El autor del trabajo es Kim Brian Sorensen. Este apartado no afirma que un asistente sea coautor, ni que el tutor haya aceptado ese uso, ni nada que el autor no haya comprobado. El autor debe leer este borrador, decidir qué deja y, si su centro lo pide, sustituirlo por la declaración oficial.
+
 ## 12. Conclusión
 
-El repositorio satisface una parte importante del alcance técnico de un TFM Full Stack: persistencia relacional, frontend, API, reglas de negocio, autenticación administrativa, integración preparada con pagos, datos de ejemplo, control de versiones y pruebas automatizadas. La preparación local añade comentarios de desarrollo, pruebas de servicios y DAO, la DDL del esquema y el arreglo del origen interno de la API cuando tienda y servidor comparten puerto. La verificación del 10 de diciembre de 2026 pasó en las dos compilaciones y en 52 pruebas de API (37 unitarias y 15 de integración).
+El repositorio satisface una parte importante del alcance técnico de un TFM Full Stack: persistencia relacional, frontend, API, reglas de negocio, autenticación administrativa, integración preparada con pagos, datos de ejemplo, control de versiones y pruebas automatizadas. La preparación local añade comentarios de desarrollo, pruebas de servicios y DAO, la DDL del esquema y el arreglo del origen interno de la API cuando tienda y servidor comparten puerto. La verificación de esta entrega pasó en las dos compilaciones y en 62 pruebas de API (42 unitarias y 20 de integración).
 
 La entrega incluye esta memoria, el código con semilla y scripts SQL, y el vídeo `docs/tfm/demo-behnoush.mp4`. El despliegue público ya existente no incluye todavía estos cambios ni el PostgreSQL del blueprint: aplicarlo cambiaría el servicio en marcha y no se ha hecho. El uso comercial requiere credenciales reales de pasarela y un IBAN correcto. Esta memoria no afirma que haya cobro real.
 

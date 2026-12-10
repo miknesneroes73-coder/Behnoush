@@ -47,4 +47,4 @@ pnpm e2e
 
 El 9 de diciembre de 2026 quedó registrado un resultado anterior: 14 tests unitarios, 8 de integración y 10 de Chromium. Esa pasada no se repitió aquí.
 
-El 10 de diciembre de 2026, en Linux con Node.js 22.23.5, `pnpm test` dejó 31 tests unitarios y 12 de integración en verde, incluidas las pruebas nuevas de servicios y DAO. La API y la web compilaron. Playwright en Chromium dejó 14 tests en verde y 2 omitidos por el propio archivo. No se ejecutaron Firefox ni WebKit ni se calculó cobertura. El detalle está en [resultado de ejecución](resultado-de-ejecucion.md).
+En esta entrega, en Linux con Node.js 22.23.5, `pnpm test` dejó 42 tests unitarios (12 suites) y 20 de integración (4 suites) en verde. La API y la web compilaron. Playwright en Chromium dejó 14 tests en verde y 2 omitidos por el propio archivo. No se ejecutaron Firefox ni WebKit ni se calculó cobertura. El detalle está en [resultado de ejecución](resultado-de-ejecucion.md).

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { LoginDto } from './dto';
 import { AuthService } from './auth.service';
@@ -14,7 +14,6 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post('login')
-  @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: loginLimit, ttl: loginTtl } })
   login(@Body() body: LoginDto, @Req() req: AdminRequest, @Res({ passthrough: true }) res: Response) {
     return this.auth.login(body.email, body.password, res, req);
