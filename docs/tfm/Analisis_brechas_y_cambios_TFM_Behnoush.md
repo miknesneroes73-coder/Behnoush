@@ -13,13 +13,13 @@ Repositorio base: [miknesneroes73-coder/Behnoush](https://github.com/miknesneroe
 | Orientación a objetos | **Cumple** | Servicios y controladores como clases, módulos NestJS e inyección de dependencias. |
 | MVC/DAO y patrones | **Cumple con adaptación al stack** | La copia preparada añade DAO de catálogo, pedidos, administración, contenido y contacto. La memoria describe las capas y un ejemplo real `ProductsService → CatalogDao → PrismaService`. |
 | Vista | **Cumple** | Tienda, catálogo, cesta, pago, contacto y administración en Next.js. |
-| Código comentado y JavaDoc | **Parcial** | JavaDoc no corresponde a TypeScript. La referencia API y comentarios JSDoc en los DAO se incluyeron; falta extender comentarios a otros módulos. |
+| Código comentado y JavaDoc | **Parcial** | JavaDoc no corresponde a TypeScript. Hay TSDoc en DAO, servicios, guardas, controladores y dominio crítico. La interfaz Next.js sigue sin comentarios equivalentes. |
 | Permisos, zonas privadas y usuarios | **Parcial** | Una cuenta de administración y endpoints protegidos; no se observan roles diferenciados ni ciclo completo de usuarios. |
-| Plan de pruebas / JUnit | **Cumple en equivalente técnico; verificado** | Pasaron 14 tests unitarios, 8 de integración API y 10 comprobaciones Chromium en escritorio/móvil. Dos escenarios se omitieron por regla del test. Véase resultado. |
+| Plan de pruebas / JUnit | **Cumple en equivalente técnico; verificado** | El 10 de diciembre de 2026 pasaron 31 tests unitarios, 12 de integración y 14 de Chromium. Dos escenarios se omitieron por regla del test. Firefox y WebKit no se ejecutaron. |
 | Git | **Cumple** | Repositorio GitHub con commit identificable. |
 | Simulación y carga de datos | **Cumple en entorno local de prueba** | Semilla y modo de pago demo probados mediante API y Chromium. El modo demo está bloqueado en producción. |
-| Despliegue externo (valor añadido) | **Preparado, no verificado** | Existe `render.yaml` y Docker Compose; falta URL y evidencia de servicio desplegado, persistente y accesible. |
-| Usabilidad y estética | **Parcial** | Portada inspeccionada y 10 comprobaciones Chromium realizadas en escritorio/móvil; siguen pendientes auditoría de accesibilidad y evaluación con usuarios. |
+| Despliegue externo (valor añadido) | **Parcial** | `https://behonush.onrender.com` respondió el 10 de diciembre de 2026. Falta acreditar que pedidos e imágenes sobrevivan a un redespliegue. |
+| Usabilidad y estética | **Parcial** | 14 comprobaciones Chromium en escritorio y móvil el 10 de diciembre de 2026. Siguen pendientes la auditoría de accesibilidad y una evaluación con usuarios. |
 | Guía de implementación | **Incluida en la versión DAO** | El README y `docs/tfm/Guia_tecnica_implementacion_Behnoush.md` cubren instalación, variables, bases de datos y despliegue. |
 | Vídeo de demo | **No localizado** | No se encontró vídeo en el repositorio revisado. |
 
@@ -35,7 +35,7 @@ Se distinguen los cambios locales ya hechos de lo que sigue pendiente. Los cambi
 
 ### Prioridad 1 - calidad de entrega
 
-4. **SQLite y suite - cambio local realizado y comprobado.** Se crea el archivo vacío antes de `prisma db push` en el helper de entorno, el arranque Docker y la preparación de pruebas. Se ajustaron los casos obsoletos al catálogo actual. Pasaron 14 tests unitarios y 8 de integración.
+4. **SQLite y suite - cambio local realizado y comprobado.** Se crea el archivo vacío antes de `prisma db push` en el helper de entorno, el arranque Docker y la preparación de pruebas. Se ajustaron los casos obsoletos al catálogo actual. La ejecución del 10 de diciembre de 2026 pasó 31 tests unitarios y 12 de integración.
 5. **Añadir migraciones de base de datos versionadas.** El procedimiento observado usa `prisma db push`; introducir y documentar una estrategia de migraciones apta para despliegues repetibles, con un procedimiento de respaldo.
 6. **Ampliar pruebas de pagos y seguridad.** Añadir casos de integración para webhook Stripe con firma válida/inválida, notificación Redsys alterada/repetida, idempotencia y rutas administrativas sin sesión/CSRF.
 7. **API documentada en Markdown en la copia preparada.** `docs/tfm/api-reference.md` lista rutas y controles observados. Como mejora futura, derivar OpenAPI/Swagger de DTOs y documentar respuestas/códigos de error.

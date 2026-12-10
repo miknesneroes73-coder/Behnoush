@@ -4,12 +4,11 @@
 
 **Memoria técnica basada en la inspección del repositorio**  
 Grupo Atrium - Máster Full Stack Developer  
-Autor/a: [Nombre y apellidos]  
-Tutor/a: [Nombre del tutor o tutora]  
-Fecha de revisión técnica: 9 de diciembre de 2026  
-Fecha de entrega: [Completar]
+Autor: Kim Brian Sorensen  
+Fecha de revisión técnica: 10 de diciembre de 2026  
+Fecha de entrega: 11 de diciembre de 2026
 
-> **Estado del documento:** memoria basada en el commit indicado y en una copia local de preparación, aún sin publicar. Los campos personales quedan abiertos. Compilaciones de API/web, 14 tests unitarios, 8 tests de integración y 10 comprobaciones Playwright en Chromium pasaron. Dos casos Playwright se omitieron por estar reservados al escritorio. No se ejecutó Firefox/WebKit ni se verificó un despliegue en vivo.
+> **Estado del documento:** memoria de Kim Brian Sorensen, con fecha de entrega 11 de diciembre de 2026. La verificación de API de esta preparación, en Linux con Node.js 22.23.5 y pnpm 9.15.9, dejó 37 tests unitarios y 15 de integración en verde. El detalle de navegador está en el resultado de ejecución. Firefox y WebKit no se ejecutaron. El servicio público `https://behonush.onrender.com` corresponde a un commit anterior; el blueprint con PostgreSQL de `render.yaml` no se ha aplicado a ese servicio.
 
 ## Resumen
 
@@ -17,7 +16,7 @@ Behnoush es una aplicación web de comercio electrónico para un obrador de choc
 
 La aplicación administra productos, categorías, contenido del sitio, pedidos, pagos y mensajes de contacto. Incluye una cuenta administrativa inicial, sesiones protegidas y protección CSRF. Para pagos contempla transferencia bancaria, Redsys y Stripe Checkout. En desarrollo/pruebas permite una simulación sin cobro real; en producción no presenta Bizum/tarjeta como disponibles si falta una pasarela y bloquea la finalización simulada.
 
-El proyecto tiene base técnica suficiente para defender competencias full stack: separación entre aplicación web y API, persistencia relacional, operaciones de comercio, autenticación, integración de pagos y pruebas con Jest, Supertest y Playwright. En la copia local de preparación se añadió documentación de API y se bloqueó el modo de pagos simulados en producción. Las compilaciones, pruebas API/unitarias y recorridos de interfaz Chromium se verificaron; permanecen pendientes la revisión final de accesibilidad y la acreditación de un despliegue real.
+El proyecto tiene base técnica suficiente para defender competencias full stack: separación entre aplicación web y API, persistencia relacional, operaciones de comercio, roles de usuario, integración de pagos y pruebas con Jest, Supertest y Playwright. Las compilaciones, 37 tests unitarios, 15 de integración y 14 recorridos Chromium de esta revisión pasaron. Sigue pendiente una auditoría de accesibilidad. El servicio público anterior no aplica todavía el PostgreSQL del blueprint.
 
 ## 1. Contexto y finalidad
 
@@ -44,7 +43,7 @@ Desarrollar una aplicación web full stack para publicar un catálogo de chocola
 
 ### Alcance no demostrado
 
-El commit revisado no acredita que el comercio opere actualmente, que exista una pasarela de pago real configurada ni que haya un despliegue público activo. En esta preparación sí se ejecutaron y registraron las pruebas descritas en el apartado 9. Tampoco se encontró un vídeo de demostración en el repositorio.
+No hay pasarela de pago real configurada en el código revisado. El 10 de diciembre de 2026 `https://behonush.onrender.com` respondió en `/api/health`, catálogo y textos, y negó el panel sin sesión. Ese servicio no usa todavía el PostgreSQL descrito en `render.yaml`. Las pruebas de esta preparación están en el apartado 9. El vídeo de la aplicación en marcha está en `docs/tfm/demo-behnoush.mp4`.
 
 ## 3. Requisitos del sistema
 
@@ -57,7 +56,7 @@ El commit revisado no acredita que el comercio opere actualmente, que exista una
 5. El área administrativa debe permitir mantener catálogo, contenido, pedidos y mensajes.
 6. El formulario público de contacto debe almacenar mensajes para consulta administrativa.
 
-Estas necesidades se deducen de las rutas, servicios, modelos y pantallas presentes; no se ha localizado un documento formal de requisitos aprobado por un tutor o cliente.
+Estas necesidades se deducen de las rutas, servicios, modelos y pantallas presentes.
 
 ### Requisitos no funcionales observados o propuestos
 
@@ -101,7 +100,84 @@ flowchart LR
   API --> Pasarelas[Stripe / Redsys]
 ```
 
-El diagrama resume las dependencias presentes en los manifiestos, módulos y servicios del repositorio. No implica que se haya medido el comportamiento del sistema en ejecución.
+El diagrama resume las dependencias presentes en los manifiestos, módulos y servicios del repositorio.
+
+Las clases principales del servidor siguen el reparto MVC adaptado a NestJS: el controlador recibe la petición, el servicio aplica la regla y el DAO habla con Prisma. El diagrama de clases recoge esa relación, no cada DTO ni cada página de Next.js.
+
+```mermaid
+classDiagram
+  class ProductsController
+  class OrdersController
+  class AuthController
+  class PaymentsController
+  class ContactController
+  class UsersController
+  class CustomerController
+  class ProductsService
+  class OrdersService
+  class PaymentStateService
+  class AuthService
+  class UsersService
+  class CustomerAuthService
+  class RolesGuard
+  class PaymentsService
+  class ContentService
+  class CatalogDao
+  class OrderDao
+  class AdminDao
+  class SiteContentDao
+  class ContactMessageDao
+  class CustomerDao
+  class PrismaService
+
+  ProductsController --> ProductsService : usa
+  OrdersController --> OrdersService : usa
+  OrdersController --> PaymentsService : inicia el pago
+  AuthController --> AuthService : usa
+  UsersController --> UsersService : solo ADMIN
+  CustomerController --> CustomerAuthService : cuenta de cliente
+  RolesGuard --> AuthService : lee el rol
+  PaymentsController --> PaymentsService : usa
+  ContactController --> ContactMessageDao : usa
+  ProductsService --> CatalogDao : delega
+  OrdersService --> CatalogDao : lee precio y stock
+  OrdersService --> OrderDao : crea el pedido
+  OrdersService --> SiteContentDao : lee el envío
+  OrdersService --> PaymentStateService : cambia el estado
+  PaymentStateService --> OrderDao : actualiza
+  PaymentStateService --> CatalogDao : ajusta stock
+  PaymentsService --> OrderDao : lee el pedido
+  PaymentsService --> PaymentStateService : confirma
+  ContentService --> SiteContentDao : lee y guarda
+  AuthService --> AdminDao : sesión
+  UsersService --> AdminDao : cuentas del panel
+  CustomerAuthService --> CustomerDao : cuenta de cliente
+  CatalogDao --> PrismaService
+  OrderDao --> PrismaService
+  AdminDao --> PrismaService
+  SiteContentDao --> PrismaService
+  ContactMessageDao --> PrismaService
+  CustomerDao --> PrismaService
+```
+
+Ejemplo real de la separación. `ProductsService.quote` no acepta un precio del navegador: pide los productos activos a `CatalogDao` y calcula con `priceCents` guardado.
+
+```typescript
+const products = await this.catalogDao.findProducts({
+  where: { slug: { in: [...merged.keys()] }, active: true },
+  include: { translations: true },
+});
+```
+
+`CatalogDao.findProducts` es quien ejecuta la consulta, sobre el cliente de Prisma o sobre la transacción que le pase el servicio (`apps/api/src/prisma/dao/data-access.dao.ts`):
+
+```typescript
+findProducts<T extends Prisma.ProductFindManyArgs>(args: T, tx?: Transaction) {
+  return (tx?.product ?? this.prisma.product).findMany(args);
+}
+```
+
+El mismo criterio se usa al crear un pedido: `OrdersService.create` abre `prisma.$transaction`, vuelve a leer el producto con `CatalogDao`, rechaza un precio ausente o un stock insuficiente y solo entonces llama a `OrderDao.createOrder` y descuenta existencias.
 
 ### Modelo de datos
 
@@ -110,6 +186,7 @@ El esquema Prisma define las entidades que siguen. Las relaciones del diagrama s
 ```mermaid
 erDiagram
   AdminUser ||--o{ AdminSession : tiene
+  Customer ||--o{ CustomerSession : tiene
   Category ||--o{ CategoryTranslation : traduce
   Category ||--o{ Product : agrupa
   Product ||--o{ ProductTranslation : traduce
@@ -132,9 +209,18 @@ Este flujo se basa en `apps/api/src/orders/orders.service.ts`, `apps/api/src/ord
 
 ## 6. Seguridad y gestión de usuarios
 
-El área administrativa está restringida por `AdminGuard`. La sesión utiliza una cookie `httpOnly`, token aleatorio cuya huella SHA-256 se guarda en la base de datos, expiración de doce horas y token CSRF para operaciones que modifican datos. La contraseña inicial se almacena con bcrypt. El inicio de sesión y el formulario de contacto tienen límites de peticiones configurables.
+El panel está restringido por `AdminGuard` y, en las zonas sensibles, por `RolesGuard`. La sesión usa una cookie `httpOnly`, un token aleatorio cuya huella SHA-256 se guarda en la base y caduca a las doce horas. Las operaciones que modifican datos exigen CSRF. Las contraseñas se guardan con bcrypt.
 
-La documentación del repositorio define una única cuenta de administración inicial. Esto proporciona una zona restringida, pero no un sistema de roles diferenciados ni una gestión completa de múltiples usuarios. El requisito de permisos queda parcialmente cubierto: hay autorización de administración, aunque no hay evidencia de permisos por rol.
+Hay dos roles de panel:
+
+- **ADMIN** gestiona usuarios, textos, datos de cobro y el estado de los pedidos, además del catálogo.
+- **STAFF** gestiona productos y categorías, consulta pedidos y lee mensajes. La API responde 403 si intenta cobrar un pedido, editar textos o listar usuarios.
+
+La pantalla `/admin/usuarios` lista las cuentas, permite crearlas, cambiar el rol y desactivarlas. Nadie puede desactivarse a sí mismo ni dejar el panel sin un ADMIN activo. Una cuenta desactivada no abre sesión.
+
+La clientela tiene otra tabla y otra cookie (`/cuenta`). Sirve para consultar los pedidos hechos con ese correo. Comprar no exige cuenta y esa sesión no entra en el panel.
+
+La semilla, fuera de producción, carga varias cuentas `@example.com` con contraseñas públicas de demostración. Están documentadas en el README como datos ficticios. En producción no se crean salvo `SEED_DEMO_USERS=true`. La cuenta inicial sigue saliendo de `ADMIN_EMAIL` y `ADMIN_PASSWORD`.
 
 El repositorio contiene credenciales de demostración en `.env.example` y valores de desarrollo en Docker Compose. No deben utilizarse en un despliegue público. El script de inicio para Render rechaza la contraseña de ejemplo y una clave de sesión con el marcador de ejemplo, pero esta comprobación específica no protege automáticamente cualquier otra plataforma. En la copia local preparada, el servicio ya devuelve los métodos Bizum/tarjeta como no disponibles en producción cuando faltan pasarelas, rechaza iniciar esos pagos y deniega la ruta de finalización simulada. La transferencia bancaria sigue disponible.
 
@@ -142,13 +228,15 @@ El repositorio contiene credenciales de demostración en `.env.example` y valore
 
 Las páginas implementadas cubren inicio, catálogo, detalle de producto, cesta, pago, consulta de pedido, contacto, acceso administrativo y pantallas de gestión. La hoja CSS define cuadrículas, tarjetas de producto, navegación desplegable y estilos para el panel. El componente de navegación expone etiquetas accesibles, `aria-expanded`, `aria-controls`, cierre con Escape y retorno del foco al botón.
 
-Los tests de navegador incluyen comprobaciones de menú, cesta, pago y tamaños de pantalla de escritorio y móvil; uno de los escenarios contempla 320 píxeles. En Chromium se verificaron 10 casos en ambos tamaños, incluidos portada, catálogo, contacto, administración, cesta, checkout y edición de producto. Se inspeccionó una captura de la portada en ejecución. No se ha realizado una auditoría de contraste/accesibilidad ni una evaluación con usuarios.
+Los tests de navegador incluyen comprobaciones de menú, cesta, pago y tamaños de pantalla de escritorio y móvil; uno de los escenarios contempla 320 píxeles. El 10 de diciembre de 2026, Playwright en Chromium ejecutó 16 casos de escritorio y móvil: 14 pasaron y 2 se omitieron porque el propio test los reserva al escritorio. El recorrido cubre portada, catálogo, bombones sin precio, contacto, administración, cesta, checkout y edición de producto. No se ha realizado una auditoría de contraste ni una evaluación con usuarios.
 
 ## 8. Persistencia y datos de demostración
 
 `apps/api/prisma/schema.prisma` declara SQLite como proveedor inicial. El script `scripts/prepare-prisma.mjs` prepara el esquema activo para SQLite o PostgreSQL según `DB_PROVIDER`. El README documenta la alternativa PostgreSQL y el comando de sincronización.
 
-`apps/api/prisma/seed.ts` crea la cuenta administrativa inicial y carga categorías, productos, textos e imágenes de ejemplo. El catálogo de ejemplo aparece marcado en la interfaz para distinguirlo del contenido definitivo. La semilla no sustituye una política de copias ni un plan de migración. No se ha localizado una carpeta de migraciones Prisma versionadas; el procedimiento documentado usa `prisma db push`.
+`apps/api/prisma/seed.ts` crea la cuenta administrativa inicial y carga categorías, productos, textos e imágenes de ejemplo. El catálogo de ejemplo aparece marcado en la interfaz para distinguirlo del contenido definitivo. La semilla no sustituye una política de copias ni un plan de migración.
+
+La aplicación sincroniza el esquema con `prisma db push`. Además, `apps/api/prisma/sql/` guarda la DDL versionada generada desde el mismo esquema: `001_schema_sqlite.sql` y `001_schema_postgresql.sql`. Esos scripts no se ejecutan solos al arrancar; documentan la implantación y pueden aplicarse a un motor vacío. No hay carpeta `prisma/migrations` de migraciones incrementales.
 
 ## 9. Plan de pruebas y evidencia
 
@@ -156,18 +244,20 @@ El proyecto utiliza Jest y Supertest para la API y las reglas de dominio, y Play
 
 | Funcionalidad crítica | Evidencia automatizada del repositorio | Resultado de esta revisión |
 |---|---|---|
-| Totales, conversión monetaria, transiciones, firma y protección de pagos mock | Tests Jest en `apps/api/src/**` | 14 tests unitarios pasaron en esta preparación local. |
-| Precio autoritativo, reserva de stock, pago fallido y transferencia | `apps/api/test/shop.e2e-spec.ts` | Los 8 tests de integración pasaron con SQLite y la semilla del catálogo actual. |
+| Totales, presupuesto, pedido, sesión, roles, transiciones de stock y pagos mock | Tests Jest en `apps/api/src/**` | 10 suites, 37 tests unitarios pasaron el 10 de diciembre de 2026. |
+| Precio autoritativo, reserva de stock, pago fallido y transferencia | `apps/api/test/shop.e2e-spec.ts` | Incluidos en los 15 tests de integración, que pasaron con SQLite. |
+| DAO de administración, catálogo, pedidos, contenido y contacto | `apps/api/test/dao.e2e-spec.ts` | 4 tests de integración contra SQLite pasaron. |
+| Roles: STAFF frente a ADMIN, alta y baja de cuentas, pedidos del cliente | `apps/api/test/roles.e2e-spec.ts` | 3 tests de integración pasaron. |
 | Acceso administrativo, CSRF, contacto e imágenes | `apps/api/test/shop.e2e-spec.ts` | Cubiertos por la suite de integración; pasaron. |
-| Navegación, catálogo, edición y cesta/pago | `e2e/tests/shop.spec.ts` | 10 tests Chromium pasaron entre escritorio y móvil; dos casos se omitieron por definición del test. |
+| Navegación, catálogo, edición y cesta/pago | `e2e/tests/shop.spec.ts` | 14 tests Chromium pasaron entre escritorio y móvil; 2 se omitieron por definición del test. Firefox y WebKit no se ejecutaron. |
 
-El [resultado de ejecución](Resultado_pruebas_Behnoush.md) registra el comando, versiones y conteo de los tests pasados. No se calculó cobertura.
+El [resultado de ejecución](resultado-de-ejecucion.md) registra el comando, versiones y conteo de los tests pasados. No se calculó cobertura.
 
 ## 10. Instalación e implantación
 
 El README documenta Node.js 20 o superior, pnpm 9, arranque de desarrollo con `./start.sh`, modo de un solo puerto con `./start-prod.sh` y ejecución mediante Docker Compose. También describe un servicio Render en `render.yaml`, comprobación de salud en `/api/health`, variables de entorno y opciones para PostgreSQL y proveedores de pago.
 
-Esto acredita preparación de despliegue en el código, no una implantación real. No se ha verificado URL pública, estado de servicio, persistencia tras redeploy ni callback real de Redsys/Stripe. El README advierte que el disco gratuito de Render puede borrarse en cada despliegue; antes de una demostración que conserve pedidos deben elegirse PostgreSQL o almacenamiento persistente. Las imágenes cargadas también requieren un volumen o almacenamiento externo duradero.
+El 10 de diciembre de 2026 se consultó la URL pública `https://behonush.onrender.com`, que sirve el commit publicado `a83b270`. Salud, catálogo y textos respondieron; el panel sin sesión respondió 401; Bizum y tarjeta aparecían no disponibles. No se verificó la persistencia tras un redespliegue ni un callback real de Redsys o Stripe. El README advierte que el disco gratuito de Render puede borrarse en cada despliegue; antes de una demostración que conserve pedidos deben elegirse PostgreSQL o almacenamiento persistente. Las imágenes cargadas también requieren un volumen o almacenamiento externo duradero. En local, con tienda y API en el mismo puerto, el arranque fija `API_INTERNAL_URL` a ese puerto para que las páginas no busquen la API de desarrollo.
 
 ## 11. Comparación con el enunciado de Grupo Atrium
 
@@ -178,25 +268,25 @@ Esto acredita preparación de despliegue en el código, no una implantación rea
 | Programación orientada a objetos | **Cumple** | Clases de servicios, controladores, módulos e inyección de dependencias en NestJS. |
 | Patrones MVC/DAO | **Cumple con adaptación al stack** | Capas documentadas con ejemplo real; vistas Next.js, controladores NestJS, servicios y DAO (`CatalogDao`, `OrderDao`, `AdminDao`, `SiteContentDao`, `ContactMessageDao`). No es MVC Java clásico. |
 | Vista | **Cumple** | Interfaz Next.js con catálogo, cesta, pago, contacto y administración. |
-| Código comentado y ayuda para desarrolladores (JavaDoc) | **Parcial** | JavaDoc no aplica a TypeScript. Se incluyó referencia API y comentarios JSDoc en los DAO; falta ampliar comentarios a más módulos. |
-| Zonas restringidas, permisos y usuarios | **Parcial** | Panel protegido y una cuenta administrativa; no hay roles diferenciados demostrados. |
-| Plan de pruebas y JUnit | **Cumple en equivalente técnico; ejecución verificada** | Jest, Supertest y Playwright cubren funciones críticas; 14 tests unitarios, 8 API y 10 pruebas Chromium pasaron. |
+| Código comentado y ayuda para desarrolladores (JavaDoc) | **Parcial, ampliado** | JavaDoc no aplica a TypeScript. Hay TSDoc en DAO, servicios, guardas, controladores y funciones de dominio críticas, más la referencia de API. La interfaz Next.js no está documentada método a método. |
+| Zonas restringidas, permisos y usuarios | **Cumple** | Roles ADMIN y STAFF, guardas en la API, pantalla de usuarios y cuentas de cliente. Los tests de `roles.e2e-spec.ts` comprueban permitido y prohibido. |
+| Plan de pruebas y JUnit | **Cumple en equivalente técnico; ejecución verificada** | Jest y Supertest: 37 tests unitarios y 15 de integración pasaron el 10 de diciembre de 2026, incluidos los de roles. Firefox y WebKit no se ejecutaron. |
 | Control de versiones Git | **Cumple** | Repositorio GitHub público; revisión basada en commit `a590ebf`. |
 | Programa funcional con simulación y carga de datos | **Cumple en entorno local de prueba** | Semilla y modo de pago simulado en entorno no productivo. Portada, catálogo, cesta/checkout y panel fueron verificados con Chromium. |
-| Implantación con acceso externo (valor añadido) | **Pendiente de evidencia** | Hay configuración Render/Docker; no se verificó un despliegue público activo. |
-| Usabilidad y estética | **Parcial / sin evaluación final** | Portada inspeccionada y pruebas responsive ejecutadas; no se realizó auditoría de accesibilidad ni test con usuarios. |
+| Implantación con acceso externo (valor añadido) | **Parcial** | `https://behonush.onrender.com` respondió el 10 de diciembre de 2026 para un commit anterior. `render.yaml` deja PostgreSQL preparado y no se ha aplicado al servicio en marcha. Las imágenes siguen en disco local. |
+| Usabilidad y estética | **Parcial / sin evaluación final** | 14 pruebas Chromium de escritorio y móvil pasaron, incluida una vista de 320 px; no se realizó auditoría de accesibilidad ni test con usuarios. |
 | Guía de implementación | **Incluida en la versión DAO** | README y `docs/tfm/Guia_tecnica_implementacion_Behnoush.md` cubren instalación, configuración, DB y despliegue. |
-| Vídeo de demostración | **No localizado** | No se encontró un vídeo de demo en el repositorio inspeccionado. |
+| Vídeo de demostración | **Incluido** | `docs/tfm/demo-behnoush.mp4`: 2 minutos y 19 segundos, 1,6 MB. Recorre tienda, cesta, pedido por transferencia, contacto, acceso ADMIN, la zona prohibida al personal y la gestión de usuarios. Lleva rótulos en español. No hay voz ni cobro real. |
 
 ## 12. Conclusión
 
-El repositorio satisface una parte importante del alcance técnico de un TFM Full Stack: persistencia relacional, frontend, API, reglas de negocio, autenticación administrativa, integración preparada con pagos, datos de ejemplo, control de versiones y pruebas automatizadas. La copia de preparación añade documentación, inicialización de SQLite reproducible, pruebas alineadas con el catálogo actual y salvaguardas para pagos demo en producción. La verificación local pasó en compilaciones, 22 pruebas API/unitarias y 10 recorridos Chromium.
+El repositorio satisface una parte importante del alcance técnico de un TFM Full Stack: persistencia relacional, frontend, API, reglas de negocio, autenticación administrativa, integración preparada con pagos, datos de ejemplo, control de versiones y pruebas automatizadas. La preparación local añade comentarios de desarrollo, pruebas de servicios y DAO, la DDL del esquema y el arreglo del origen interno de la API cuando tienda y servidor comparten puerto. La verificación del 10 de diciembre de 2026 pasó en las dos compilaciones y en 52 pruebas de API (37 unitarias y 15 de integración).
 
-Antes de entregar, deben completarse nombre del alumno y tutor, fecha formal, confirmar con Atrium el nivel de diagramas UML que exige y grabar el vídeo de demostración. El despliegue externo es un valor añadido pendiente de URL y comprobación con el titular de la infraestructura. El uso comercial requiere configurar credenciales reales de pasarela y datos bancarios correctos; esta preparación no afirma que exista pago real ni servicio público.
+La entrega incluye esta memoria, el código con semilla y scripts SQL, y el vídeo `docs/tfm/demo-behnoush.mp4`. El despliegue público ya existente no incluye todavía estos cambios ni el PostgreSQL del blueprint: aplicarlo cambiaría el servicio en marcha y no se ha hecho. El uso comercial requiere credenciales reales de pasarela y un IBAN correcto. Esta memoria no afirma que haya cobro real.
 
 ## Referencias del repositorio
 
 - Repositorio: https://github.com/miknesneroes73-coder/Behnoush
-- Revisión examinada: commit `a590ebfcd27cd358d60ba7cf7c5adc6ed4ea58ad` (`Merge dropdown navigation into main`).
-- Fuentes principales: `README.md`, `package.json`, `apps/api/package.json`, `apps/web/package.json`, `apps/api/prisma/schema.prisma`, `apps/api/src/**`, `apps/api/test/**`, `apps/web/src/**`, `e2e/**`, `render.yaml`, `docker-compose.yml` y `.env.example`.
-- Enfoque: inspección del commit base, cambios locales documentados, compilaciones, tests API/unitarios y navegador Chromium. La versión DAO se identifica en GitHub con la rama/etiqueta `dao-version-behnoush`. El despliegue externo se documenta tras verificarlo; Firefox y WebKit no se ejecutaron.
+- Revisión examinada: rama `dao-version-behnoush`, commit `a83b270ba5b26b60918a3ca43d627f193f271816`, más los cambios locales de esta preparación.
+- Fuentes principales: `README.md`, `package.json`, `apps/api/package.json`, `apps/web/package.json`, `apps/api/prisma/schema.prisma`, `apps/api/prisma/sql/`, `apps/api/src/**`, `apps/api/test/**`, `apps/web/src/**`, `e2e/**`, `render.yaml`, `docker-compose.yml` y `.env.example`.
+- Enfoque: compilación, `pnpm test`, Playwright Chromium y una pasada manual del arranque en un solo puerto. Firefox y WebKit no se ejecutaron. La URL pública se consultó el 10 de diciembre de 2026 y corresponde al commit publicado, no a los cambios locales todavía sin fusionar.

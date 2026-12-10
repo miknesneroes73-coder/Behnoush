@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 import { CATALOG_VERSION, categories, contentEs, products } from './example-data';
+import { demoCustomers, demoStaff, demoAccountsEnabled } from './demo-accounts';
 
 config({ path: '.env' });
 config({ path: '../../.env' });
@@ -30,9 +31,45 @@ async function ensureAdmin() {
   const existing = await prisma.adminUser.count();
   if (existing > 0) return;
   await prisma.adminUser.create({
-    data: { email, passwordHash: await bcrypt.hash(password, 10) },
+    data: { email, name: 'Administración', passwordHash: await bcrypt.hash(password, 10), role: 'ADMIN', active: true },
   });
   console.log(`Cuenta de administración creada: ${email}`);
+}
+
+async function ensureDemoAccounts() {
+  if (!demoAccountsEnabled()) {
+    console.log('Cuentas de demostración omitidas en producción. Define SEED_DEMO_USERS=true para crearlas.');
+    return;
+  }
+  for (const account of demoStaff) {
+    const email = account.email.toLowerCase();
+    const existing = await prisma.adminUser.findUnique({ where: { email } });
+    if (existing) continue;
+    await prisma.adminUser.create({
+      data: {
+        email,
+        name: account.name,
+        role: account.role,
+        active: true,
+        passwordHash: await bcrypt.hash(account.password, 10),
+      },
+    });
+    console.log(`Cuenta de panel de demostración: ${email} (${account.role})`);
+  }
+  for (const account of demoCustomers) {
+    const email = account.email.toLowerCase();
+    const existing = await prisma.customer.findUnique({ where: { email } });
+    if (existing) continue;
+    await prisma.customer.create({
+      data: {
+        email,
+        name: account.name,
+        active: true,
+        passwordHash: await bcrypt.hash(account.password, 10),
+      },
+    });
+    console.log(`Cuenta de cliente de demostración: ${email}`);
+  }
 }
 
 async function writeExamples() {
@@ -143,6 +180,7 @@ async function writeExamples() {
 async function main() {
   copySeedImages();
   await ensureAdmin();
+  await ensureDemoAccounts();
   const version = await prisma.siteContent.findUnique({
     where: { key_locale: { key: 'catalog_version', locale: 'es' } },
   });

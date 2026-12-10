@@ -10,7 +10,11 @@ datasource db {
 model AdminUser {
   id           String         @id @default(cuid())
   email        String         @unique
+  name         String         @default("")
   passwordHash String
+  /// ADMIN gestiona usuarios, textos y cobros. STAFF gestiona el catálogo y consulta pedidos.
+  role         String         @default("ADMIN")
+  active       Boolean        @default(true)
   createdAt    DateTime       @default(now())
   sessions     AdminSession[]
 }
@@ -140,6 +144,26 @@ model PaymentEvent {
   type      String
   payload   String   @default("")
   createdAt DateTime @default(now())
+}
+
+model Customer {
+  id           String            @id @default(cuid())
+  email        String            @unique
+  name         String
+  passwordHash String
+  active       Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  sessions     CustomerSession[]
+}
+
+model CustomerSession {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tokenHash  String   @unique
+  csrfToken  String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
 }
 
 model ContactMessage {

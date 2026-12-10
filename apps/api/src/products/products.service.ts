@@ -11,10 +11,15 @@ type ProductWithRelations = Prisma.ProductGetPayload<{
   include: { translations: true; category: { include: { translations: true } } };
 }>;
 
+/**
+ * Catálogo público y mantenimiento de productos.
+ * El precio de una cesta sale siempre de {@link CatalogDao}, no del cliente.
+ */
 @Injectable()
 export class ProductsService {
   constructor(private readonly catalogDao: CatalogDao) {}
 
+  /** Productos activos, opcionalmente filtrados por categoría, en el idioma pedido. */
   async list(locale = defaultLocale(), categorySlug?: string) {
     const products = await this.catalogDao.findProducts({
       where: {
@@ -27,6 +32,7 @@ export class ProductsService {
     return products.map((product) => this.toPublic(product, locale));
   }
 
+  /** Ficha pública de un producto activo. */
   async bySlug(slug: string, locale = defaultLocale()) {
     const product = await this.catalogDao.findFirstProduct({
       where: { slug, active: true },
@@ -36,6 +42,7 @@ export class ProductsService {
     return this.toPublic(product, locale);
   }
 
+  /** Categorías con el número de productos activos. */
   async categories(locale = defaultLocale()) {
     const rows = await this.catalogDao.findCategories({
       include: { translations: true, _count: { select: { products: { where: { active: true } } } } },
@@ -53,6 +60,10 @@ export class ProductsService {
     });
   }
 
+  /**
+   * Presupuesto de la cesta.
+   * Funde líneas repetidas, avisa de agotados o sin precio y no incluye estos últimos en el total.
+   */
   async quote(body: QuoteDto, locale = defaultLocale()) {
     const merged = new Map<string, number>();
     for (const item of body.items) {
@@ -113,6 +124,7 @@ export class ProductsService {
     };
   }
 
+  /** Listado de administración, incluidos inactivos y borradores. */
   async adminList() {
     const products = await this.catalogDao.findProducts({
       include: { translations: true, category: { include: { translations: true } } },
@@ -128,6 +140,7 @@ export class ProductsService {
     }));
   }
 
+  /** Ficha de administración de un producto. */
   async adminOne(id: string) {
     const product = await this.findAdmin(id);
     return {
@@ -140,6 +153,7 @@ export class ProductsService {
     };
   }
 
+  /** Crea un producto con slug único y su traducción. */
   async create(dto: UpsertProductDto) {
     const locale = dto.locale || defaultLocale();
     const slug = await this.uniqueSlug(dto.slug?.trim() || slugify(dto.name));
@@ -174,6 +188,7 @@ export class ProductsService {
     return this.adminOne(product.id);
   }
 
+  /** Actualiza datos del producto y la traducción del locale indicado. */
   async update(id: string, dto: UpsertProductDto) {
     const locale = dto.locale || defaultLocale();
     const existing = await this.findAdmin(id);
@@ -222,6 +237,7 @@ export class ProductsService {
     return this.adminOne(id);
   }
 
+  /** Borra el producto y la imagen subida que ya no se usa. */
   async remove(id: string) {
     const product = await this.findAdmin(id);
     removeReplacedUpload(product.imagePath);
@@ -241,6 +257,7 @@ export class ProductsService {
     throw new BadRequestException('La imagen debe ser una URL http(s) o una ruta /uploads/');
   }
 
+  /** Sustituye la imagen del producto por un archivo ya guardado en uploads. */
   async setImage(id: string, filename: string) {
     const product = await this.findAdmin(id);
     const path = publicUploadPath(filename);
@@ -249,6 +266,7 @@ export class ProductsService {
     return { path };
   }
 
+  /** Crea una categoría al final del orden actual. */
   async createCategory(dto: CreateCategoryDto) {
     const locale = dto.locale || defaultLocale();
     const slug = await this.uniqueCategorySlug(slugify(dto.name));
@@ -267,6 +285,7 @@ export class ProductsService {
     return { id: category.id, slug: category.slug, name: translation?.name ?? dto.name };
   }
 
+  /** Borra una categoría solo si no le quedan productos. */
   async removeCategory(id: string) {
     const count = await this.catalogDao.countProducts({ where: { categoryId: id } });
     if (count > 0) {

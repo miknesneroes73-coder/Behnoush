@@ -12,9 +12,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     cache: 'no-store',
   });
   if (!response.ok) redirect('/admin/login');
-  const me = (await response.json()) as { email: string; csrfToken: string };
+  const me = (await response.json()) as { email: string; role: string; csrfToken: string };
   return (
-    <AdminShell email={me.email} csrfToken={me.csrfToken}>
+    <AdminShell email={me.email} role={me.role} csrfToken={me.csrfToken}>
       {children}
     </AdminShell>
   );

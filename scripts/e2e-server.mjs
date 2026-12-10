@@ -21,6 +21,8 @@ process.env.ADMIN_EMAIL = 'admin@behonush.test';
 process.env.ADMIN_PASSWORD = 'local-e2e-password-not-used';
 process.env.WEB_ORIGIN = `http://127.0.0.1:${process.env.PORT}`;
 process.env.PUBLIC_API_URL = process.env.WEB_ORIGIN;
+// La tienda se sirve en este mismo proceso. Si existe .env, no debe mandar a Next al puerto de desarrollo.
+process.env.API_INTERNAL_URL = process.env.WEB_ORIGIN;
 
 function run(command, args) {
   return new Promise((resolve, reject) => {

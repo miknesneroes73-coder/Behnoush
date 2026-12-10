@@ -38,6 +38,7 @@ class ReadDto {
 const contactLimit = Number(process.env.CONTACT_THROTTLE_LIMIT || 5);
 const contactTtl = Number(process.env.CONTACT_THROTTLE_TTL_MS || 600000);
 
+/** Formulario público de contacto y bandeja de lectura del panel. */
 @Controller()
 export class ContactController {
   constructor(private readonly contactDao: ContactMessageDao) {}

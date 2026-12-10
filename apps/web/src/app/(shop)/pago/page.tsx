@@ -32,6 +32,15 @@ export default function CheckoutPage() {
   });
 
   useEffect(() => {
+    browserApi<{ name: string; email: string }>('/api/account/me')
+      .then((me) => {
+        setForm((current) => ({
+          ...current,
+          customerName: current.customerName || me.name,
+          email: current.email || me.email,
+        }));
+      })
+      .catch(() => undefined);
     browserApi<ShopContent>('/api/content?locale=es').then((next) => {
       setContent(next);
       setForm((current) => ({

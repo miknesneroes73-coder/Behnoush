@@ -8,6 +8,10 @@ import { CatalogDao, OrderDao, SiteContentDao } from '../prisma/dao/data-access.
 import type { CreateOrderDto, UpdateOrderDto } from './dto';
 import { PaymentStateService } from './payment-state.service';
 
+/**
+ * Creación y consulta de pedidos.
+ * Precio, stock y número de pedido se resuelven dentro de una transacción.
+ */
 @Injectable()
 export class OrdersService {
   constructor(
@@ -18,6 +22,10 @@ export class OrdersService {
     private readonly payments: PaymentStateService,
   ) {}
 
+  /**
+   * Crea el pedido con el precio vigente, reserva stock y asigna el siguiente número.
+   * Rechaza productos inexistentes, sin precio, agotados o con cantidad superior a 20.
+   */
   async create(dto: CreateOrderDto, locale = defaultLocale()) {
     const merged = new Map<string, number>();
     for (const item of dto.items) merged.set(item.slug, (merged.get(item.slug) ?? 0) + item.quantity);
@@ -108,6 +116,17 @@ export class OrdersService {
     });
   }
 
+  /** Pedidos cuya dirección coincide con la cuenta de cliente. */
+  async forCustomer(email: string) {
+    const orders = await this.orderDao.findOrders({
+      where: { email: email.toLowerCase() },
+      orderBy: { createdAt: 'desc' },
+      include: { items: true },
+    });
+    return orders.map((order) => this.toPublic(order));
+  }
+
+  /** Consulta pública de un pedido por su token opaco. */
   async byToken(token: string) {
     const order = await this.orderDao.findOrder({
       where: { publicToken: token },
@@ -117,6 +136,7 @@ export class OrdersService {
     return this.toPublic(order);
   }
 
+  /** Pedidos del panel, del más reciente al más antiguo. */
   async adminList() {
     const orders = await this.orderDao.findOrders({
       orderBy: { createdAt: 'desc' },
@@ -125,6 +145,7 @@ export class OrdersService {
     return orders.map((order) => this.toAdmin(order));
   }
 
+  /** Detalle de pedido para administración, con el historial de eventos de pago. */
   async adminOne(id: string) {
     const order = await this.orderDao.findOrder({
       where: { id },
@@ -147,6 +168,7 @@ export class OrdersService {
     };
   }
 
+  /** Cambia el estado de pago, pasando por las reglas de stock, o el estado de preparación. */
   async adminUpdate(id: string, dto: UpdateOrderDto) {
     const order = await this.orderDao.findOrder({ where: { id } });
     if (!order) throw new NotFoundException('No encontramos ese pedido');
@@ -162,6 +184,7 @@ export class OrdersService {
     return this.adminOne(id);
   }
 
+  /** Vista del pedido que puede ver el cliente: sin notas internas ni referencia de pasarela. */
   toPublic(order: {
     number: string;
     publicToken: string;

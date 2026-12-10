@@ -19,10 +19,10 @@ Son herramientas equivalentes adecuadas para una aplicación TypeScript/Node.js;
 | UT-01 | Totales de cesta | Multiplicar precios en céntimos por cantidades y sumar líneas. | Total exacto; se rechaza cesta vacía o cantidad inválida. | `src/domain/money.spec.ts` |
 | UT-02 | Conversión de importes | Aceptar coma o punto con máximo dos decimales. | Conversión exacta a céntimos; entradas inválidas rechazadas. | `src/domain/money.spec.ts` |
 | UT-03 | Estados de pago | Probar transiciones permitidas y reintentos. | Solo transiciones previstas actualizan el estado. | `src/domain/payment-status.spec.ts` |
-| UT-04 | Inventario | Pagar, fallar o reintentar un pedido. | Stock se reserva/devuelve según la transición. | `src/domain/payment-status.spec.ts` y `test/shop.e2e-spec.ts` |
+| UT-04 | Inventario | Pagar, fallar o reintentar un pedido. | Stock se reserva/devuelve según la transición. | `payment-state.service.spec.ts`, `orders.service.spec.ts` y `test/shop.e2e-spec.ts` |
 | UT-05 | Firma Redsys | Generar, comparar firma y procesar código de respuesta. | Firma válida coincide; respuesta determina el resultado esperado. | `src/payments/redsys.spec.ts` |
 | UT-06 | Simulación en producción | Establecer `NODE_ENV=production` sin claves de Redsys/Stripe. | Métodos mock no se anuncian; inicio sin pasarela falla; finalización mock se deniega. | `src/payments/payments.service.spec.ts`; pasó. |
-| API-01 | Precio confiable | Enviar precio manipulado desde el cliente. | Rechazo o cálculo a partir de la base de datos; nunca se usa el precio del navegador. | `test/shop.e2e-spec.ts` |
+| API-01 | Precio confiable | Enviar precio manipulado desde el cliente. | Rechazo o cálculo a partir de la base de datos; nunca se usa el precio del navegador. | `products.service.spec.ts`, `orders.service.spec.ts` y `test/shop.e2e-spec.ts` |
 | API-02 | Creación de pedido | Crear pedido de producto disponible. | Pedido usa precio vigente y reserva stock. | `test/shop.e2e-spec.ts` |
 | API-03 | Pago fallido | Simular rechazo en entorno de prueba. | Pedido cambia de estado y el stock se devuelve. | `test/shop.e2e-spec.ts` |
 | API-04 | Transferencia | Crear transferencia y tratar de cobrar sin administración. | Pedido permanece pendiente; solo una sesión autorizada puede confirmarlo, con CSRF. | `test/shop.e2e-spec.ts` |
@@ -45,4 +45,6 @@ pnpm e2e
 
 ## Estado de esta preparación
 
-El 9 de diciembre de 2026 se volvieron a ejecutar las suites unitarias e integración después de incorporar el patrón DAO: pasaron 14 tests unitarios y 8 de integración. API y web compilaron correctamente. En Chromium pasaron 10 tests entre escritorio y móvil; otros 2 se omitieron según la configuración del propio test. No se declara cobertura y no se ejecutaron Firefox ni WebKit. Véase [resultado de ejecución](resultado-de-ejecucion.md).
+El 9 de diciembre de 2026 quedó registrado un resultado anterior: 14 tests unitarios, 8 de integración y 10 de Chromium. Esa pasada no se repitió aquí.
+
+El 10 de diciembre de 2026, en Linux con Node.js 22.23.5, `pnpm test` dejó 31 tests unitarios y 12 de integración en verde, incluidas las pruebas nuevas de servicios y DAO. La API y la web compilaron. Playwright en Chromium dejó 14 tests en verde y 2 omitidos por el propio archivo. No se ejecutaron Firefox ni WebKit ni se calculó cobertura. El detalle está en [resultado de ejecución](resultado-de-ejecucion.md).

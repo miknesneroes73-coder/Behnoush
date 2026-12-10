@@ -8,6 +8,7 @@ import { AdminGuard, CsrfGuard, type AdminRequest } from './guards';
 const loginLimit = Number(process.env.LOGIN_THROTTLE_LIMIT || 5);
 const loginTtl = Number(process.env.LOGIN_THROTTLE_TTL_MS || 600000);
 
+/** Entrada, salida y comprobación de la sesión de administración. El login está limitado por ritmo. */
 @Controller('admin')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
@@ -28,6 +29,6 @@ export class AuthController {
   @Get('me')
   @UseGuards(AdminGuard)
   me(@Req() req: AdminRequest) {
-    return { email: req.admin!.email, csrfToken: req.admin!.csrfToken };
+    return { email: req.admin!.email, role: req.admin!.role, csrfToken: req.admin!.csrfToken };
   }
 }

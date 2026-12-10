@@ -44,26 +44,40 @@ cp .env.example .env
 docker compose up --build
 ```
 
-## Cuenta de administración
+## Cuentas y roles
 
-Solo hay una cuenta. La semilla la crea la primera vez con `ADMIN_EMAIL` y `ADMIN_PASSWORD` del `.env`. La contraseña se guarda con bcrypt.
+Las contraseñas se guardan con bcrypt. Hay dos zonas distintas: el panel y la cuenta de cliente.
 
-Con el `.env` de ejemplo:
+El panel tiene dos roles:
 
-- Correo: `admin@behonush.test`
-- Contraseña: `Behonush-demo-8246`
-- Panel: http://127.0.0.1:4317/admin/login
+- **ADMIN**: usuarios, textos de la tienda, datos de pago y cambios de estado de un pedido, además del catálogo.
+- **STAFF** (personal): productos, categorías, consulta de pedidos y mensajes. No cobra pedidos, no edita textos ni gestiona usuarios.
 
-Cambia esos valores antes de publicar la tienda. Si el usuario ya existe, volver a sembrar no cambia la contraseña.
+La semilla crea la cuenta inicial con `ADMIN_EMAIL` y `ADMIN_PASSWORD` del `.env`, con rol ADMIN. Si el usuario ya existe, volver a sembrar no cambia la contraseña.
+
+Fuera de producción también crea cuentas ficticias `@example.com`. En producción no se crean salvo `SEED_DEMO_USERS=true`, porque estas contraseñas son públicas. Son solo de demostración:
+
+| Correo | Contraseña | Rol |
+| --- | --- | --- |
+| `admin@behonush.test` | `Behonush-demo-8246` en el `.env` de ejemplo | ADMIN inicial |
+| `admin.taller@example.com` | `Taller-Admin-8246` | ADMIN |
+| `admin.mostrador@example.com` | `Mostrador-Admin-8246` | ADMIN |
+| `staff.taller@example.com` | `Taller-Staff-8246` | STAFF |
+| `staff.mostrador@example.com` | `Mostrador-Staff-8246` | STAFF |
+| `ana.cliente@example.com` | `Ana-Cliente-8246` | Cliente |
+| `luis.cliente@example.com` | `Luis-Cliente-8246` | Cliente |
+
+Panel: http://127.0.0.1:4317/admin/login  
+Cuenta de cliente: http://127.0.0.1:4317/cuenta
+
+Cambia la cuenta inicial antes de publicar la tienda. No uses estas contraseñas de ejemplo en un servicio público.
 
 En el panel se puede:
 
-- crear, editar y borrar productos, incluido subir la foto
-- crear categorías
-- editar los textos de la portada, el aviso de ejemplo, el horario y el contacto
-- cambiar la imagen de la portada y la de la historia
-- ver pedidos, el detalle y marcar una transferencia como pagada
-- leer los mensajes del formulario de contacto
+- crear, editar y borrar productos y categorías (ADMIN y personal)
+- ver pedidos y mensajes (ADMIN y personal)
+- editar textos, imágenes de portada, horario, contacto y marcar un pago (solo ADMIN)
+- crear cuentas, cambiar roles y desactivar usuarios (solo ADMIN)
 
 Los cambios se ven en la tienda al recargar: las páginas leen la base de datos en cada visita.
 
