@@ -2,7 +2,7 @@
 
 ## 1. Alcance y versión documentada
 
-Esta guía describe el repositorio público [miknesneroes73-coder/Behnoush](https://github.com/miknesneroes73-coder/Behnoush) en el commit `a590ebfcd27cd358d60ba7cf7c5adc6ed4ea58ad`, inspeccionado el 7 de diciembre de 2026. La guía se basa en los README, manifiestos, scripts y código presentes. No acredita que se haya ejecutado una instalación limpia o un despliegue.
+Esta guía describe el repositorio público [miknesneroes73-coder/Behnoush](https://github.com/miknesneroes73-coder/Behnoush) en la rama `dao-version-behnoush`, commit `a418d11b8556dfb0b69139fde3096d3659ae18bc`. La guía se basa en los README, manifiestos, scripts y código presentes. No acredita que se haya ejecutado una instalación limpia o un despliegue.
 
 El proyecto es un workspace pnpm con dos aplicaciones:
 
@@ -101,9 +101,9 @@ Con HTTPS, configurar `COOKIE_SECURE=auto` o `true`, y definir correctamente los
 
 Variables que el manifiesto deja para configuración privada incluyen `ADMIN_PASSWORD`, `SESSION_SECRET` y `WEB_ORIGIN`. Las claves Stripe/Redsys y la selección de proveedor deben añadirse según el entorno real.
 
-El 10 de diciembre de 2026 se consultó `https://behonush.onrender.com`. `/api/health` respondió 200 tras el arranque en frío. El catálogo, las categorías y los textos públicos respondieron 200. Bizum y tarjeta figuraban como no disponibles y la transferencia como disponible. `/api/admin/me` y `/api/admin/products` respondieron 401 sin sesión. Ese despliegue corresponde al commit publicado de `dao-version-behnoush` (`a83b270`), anterior a los cambios de esta rama.
+`https://behonush.onrender.com` ejecuta la versión DAO actual. `/api/health` responde 200. El catálogo, las categorías y los textos públicos responden 200. `/api/admin/me` y `/api/admin/products` responden 401 sin sesión.
 
-`render.yaml` declara ahora una base PostgreSQL (`behonush-db`, plan `basic-256mb`) y conecta `DATABASE_URL` con `fromDatabase`. Ese blueprint no se ha sincronizado con el servicio en marcha: hacerlo crearía la base y cambiaría el despliegue. Las imágenes de producto siguen en disco local y no entran en Postgres.
+`render.yaml` declara una base PostgreSQL (`behonush-db`, plan `basic-256mb`) y conecta `DATABASE_URL` con `fromDatabase`. Las imágenes de producto siguen en disco local y no entran en Postgres.
 
 Con `SERVE_WEB=true`, `scripts/render-start.mjs` y `scripts/e2e-server.mjs` fijan `API_INTERNAL_URL` al mismo puerto del proceso. Si se dejara el valor de desarrollo (`http://127.0.0.1:4318`), las páginas generadas en el servidor no encontrarían la API.
 

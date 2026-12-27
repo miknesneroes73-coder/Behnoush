@@ -6,6 +6,7 @@ import { browserApi } from '@/lib/api';
 import { formatEuro } from '@/lib/format';
 import type { OrderView } from '@/lib/types';
 
+/** Pedidos asociados al correo de la cuenta de cliente. */
 export default function CustomerOrdersPage() {
   const [orders, setOrders] = useState<OrderView[] | null>(null);
   const [error, setError] = useState('');

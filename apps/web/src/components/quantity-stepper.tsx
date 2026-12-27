@@ -1,5 +1,6 @@
 'use client';
 
+/** Control de cantidad con botones menos/más y campo numérico. */
 export function QuantityStepper({
   value,
   label,

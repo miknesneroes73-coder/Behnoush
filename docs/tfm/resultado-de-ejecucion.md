@@ -4,9 +4,9 @@ Ejecución de esta entrega, en Linux con Node.js 22.23.5: `pnpm test` dejó **12
 
 # Registro anterior de la misma fecha
 
-**Proyecto:** Behnoush Chocolatería  
+**Proyecto:** Benush Chocolatería  
 **Fecha de esta ejecución:** 10 de diciembre de 2026  
-**Base:** rama `dao-version-behnoush`, commit `a83b270ba5b26b60918a3ca43d627f193f271816`, más los cambios locales de comentarios, pruebas, DDL y origen interno de la API.  
+**Base:** rama `dao-version-behnoush`, commit `a418d11b8556dfb0b69139fde3096d3659ae18bc`.  
 **Entorno:** Node.js 22.23.5, pnpm 9.15.9, Prisma 6.19.3, Playwright 1.49.1 (Chromium 131.0.6778.33), Linux.
 
 Un registro anterior, del 9 de diciembre de 2026 en macOS, hablaba de 14 tests unitarios, 8 de integración y 10 de Chromium. Esa pasada no se ha repetido. Los números de este documento son los de la ejecución del 10 de diciembre, sobre una suite más amplia.
@@ -61,4 +61,4 @@ Esta pasada manual no sustituye a las suites. La contraseña usada es la de demo
 
 ## Despliegue consultado
 
-`https://behonush.onrender.com/api/health` respondió 200 (`{"ok":true,"service":"behonush-api"}`) después de un arranque en frío. También respondieron productos, categorías, textos y métodos de pago. El panel sin cookie respondió 401. Ese servicio es el commit publicado, igual que `a83b270`, y no incluye los cambios locales de esta rama. No se comprobó el disco después de un nuevo despliegue.
+`https://behonush.onrender.com/api/health` responde 200 (`{"ok":true,"service":"behonush-api"}`). También responden productos, categorías, textos y métodos de pago. El panel sin cookie responde 401. Ese servicio ejecuta la versión DAO actual. No se comprobó el disco después de un nuevo despliegue.

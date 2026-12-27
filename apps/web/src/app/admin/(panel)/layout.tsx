@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { AdminShell } from '@/components/admin-shell';
 import { apiOrigin } from '@/lib/api';
 
+/** Comprueba la sesión del panel antes de pintar las pantallas internas. */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const jar = await cookies();
   const token = jar.get('behonush_admin')?.value;

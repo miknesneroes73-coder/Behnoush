@@ -5,6 +5,7 @@ import { MapCard } from '@/components/chrome';
 import { browserApi } from '@/lib/api';
 import type { ShopContent } from '@/lib/types';
 
+/** Formulario público de contacto. */
 export default function ContactPage() {
   const [content, setContent] = useState<ShopContent | null>(null);
   const [form, setForm] = useState({ name: '', email: '', phone: '', subject: '', message: '' });

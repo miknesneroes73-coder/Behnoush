@@ -1,6 +1,6 @@
 # Créditos
 
-La marca, el logotipo, las fotografías de producto y los datos de contacto de la tienda se usan con permiso de la titular del negocio, Behnoush. No se han sustituido por un nombre ficticio. El dominio y la grafía comercial que aparecen en los datos de contacto (por ejemplo `benush.es`) son los de esa tienda. El nombre del proyecto y de la aplicación es **Behnoush**. La URL de despliegue `https://behonush.onrender.com` es el nombre técnico del servicio y no se ha cambiado.
+La marca, el logotipo, las fotografías de producto y los datos de contacto de la tienda se usan con permiso de la titular del negocio, Benush. No se han sustituido por un nombre ficticio. El dominio y la grafía comercial que aparecen en los datos de contacto (por ejemplo `benush.es`) son los de esa tienda. El nombre del proyecto y de la aplicación es **Benush**. La URL de despliegue `https://behonush.onrender.com` es el nombre técnico del servicio y no se ha cambiado.
 
 ## Fotografías de ejemplo con licencia Unsplash
 

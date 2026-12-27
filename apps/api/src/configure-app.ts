@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import type { ValidationError } from 'class-validator';
 import { uploadDir } from './uploads';
 
+/** Primer mensaje de validación, también si el error está anidado. */
 function firstMessage(errors: ValidationError[]): string {
   for (const error of errors) {
     if (error.constraints) return Object.values(error.constraints)[0];
@@ -17,6 +18,7 @@ function firstMessage(errors: ValidationError[]): string {
   return 'Datos no válidos';
 }
 
+/** Prefijo `/api`, cookies, Helmet, validación, CORS y carpeta pública de imágenes. */
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix('api');
   const expressApp = app as NestExpressApplication;

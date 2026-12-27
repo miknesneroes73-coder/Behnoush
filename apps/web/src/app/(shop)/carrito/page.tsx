@@ -10,6 +10,7 @@ import type { QuoteItem, ShopContent } from '@/lib/types';
 
 type Quote = { items: QuoteItem[]; subtotalCents: number; totalCents: number; warnings: string[] };
 
+/** Cesta y presupuesto calculado por el servidor. */
 export default function CartPage() {
   const { items, ready, adjust, setQuantity, remove } = useCart();
   const [quote, setQuote] = useState<Quote | null>(null);

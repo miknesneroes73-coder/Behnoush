@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 
+/** Menú desplegable de categorías del catálogo. */
 export function CategoryMenu({
   categories,
   current,

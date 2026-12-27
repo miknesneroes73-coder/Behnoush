@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Comprobar las funciones críticas de Behnoush: cálculo monetario, integridad de pedidos e inventario, transiciones de pago, autenticación y CSRF administrativos, disponibilidad segura de pagos, formularios e interacción de tienda.
+Comprobar las funciones críticas de Benush: cálculo monetario, integridad de pedidos e inventario, transiciones de pago, autenticación y CSRF administrativos, disponibilidad segura de pagos, formularios e interacción de tienda.
 
 ## Herramientas
 

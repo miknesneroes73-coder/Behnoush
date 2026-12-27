@@ -5,6 +5,7 @@ import { CommerceModule } from './commerce.module';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 
+/** Alta y consulta de pedidos, con pagos y sesión de cliente. */
 @Module({
   imports: [CommerceModule, PaymentsModule, AuthModule],
   controllers: [OrdersController],

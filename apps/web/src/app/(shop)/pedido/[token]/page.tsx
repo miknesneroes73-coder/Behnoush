@@ -17,6 +17,7 @@ const statusKey: Record<string, string> = {
   refunded: 'order.refunded',
 };
 
+/** Consulta pública de un pedido por su token. */
 export default function OrderPage() {
   const params = useParams<{ token: string }>();
   const search = useSearchParams();

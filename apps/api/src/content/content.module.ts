@@ -3,6 +3,7 @@ import { AuthModule } from '../auth/auth.module';
 import { ContentController } from './content.controller';
 import { ContentService } from './content.service';
 
+/** Textos e imágenes editables de la tienda. */
 @Module({
   imports: [AuthModule],
   controllers: [ContentController],

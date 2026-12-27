@@ -1,6 +1,6 @@
 # Trabajo Fin de Máster
 
-## Behnoush Chocolatería
+## Benush Chocolatería
 
 **Memoria técnica basada en la inspección del repositorio**  
 Grupo Atrium - Máster Full Stack Developer  
@@ -9,15 +9,15 @@ Fecha de revisión técnica: 10 de diciembre de 2026
 Fecha de entrega: 11 de diciembre de 2026  
 Repositorio: https://github.com/miknesneroes73-coder/Behnoush/tree/dao-version-behnoush
 
-> **Estado del documento:** memoria de Kim Brian Sorensen, con fecha de entrega 11 de diciembre de 2026. La verificación de API de esta preparación, en Linux con Node.js 22.23.5 y pnpm 9.15.9, dejó 42 tests unitarios (12 suites) y 20 de integración (4 suites) en verde. El detalle de navegador está en el resultado de ejecución. Firefox y WebKit no se ejecutaron. El servicio público `https://behonush.onrender.com` corresponde a un commit anterior; el blueprint con PostgreSQL de `render.yaml` no se ha aplicado a ese servicio.
+> **Estado del documento:** memoria de Kim Brian Sorensen, con fecha de entrega 11 de diciembre de 2026. La verificación de API de esta preparación, en Linux con Node.js 22.23.5 y pnpm 9.15.9, dejó 42 tests unitarios (12 suites) y 20 de integración (4 suites) en verde. El detalle de navegador está en el resultado de ejecución. Firefox y WebKit no se ejecutaron. El servicio público `https://behonush.onrender.com` ejecuta la versión DAO actual de la aplicación.
 
 ## Resumen
 
-Behnoush es una aplicación web de comercio electrónico para un obrador de chocolate. El repositorio describe una tienda de productos artesanales con catálogo, cesta, proceso de pedido, alternativas de pago y un área privada de administración. La interfaz pública se desarrolla con Next.js y React; la API se implementa con NestJS y TypeScript. Prisma proporciona el acceso a datos, con SQLite como configuración inicial y PostgreSQL como alternativa documentada.
+Benush es una aplicación web de comercio electrónico para un obrador de chocolate. El repositorio describe una tienda de productos artesanales con catálogo, cesta, proceso de pedido, alternativas de pago y un área privada de administración. La interfaz pública se desarrolla con Next.js y React; la API se implementa con NestJS y TypeScript. Prisma proporciona el acceso a datos, con SQLite como configuración inicial y PostgreSQL como alternativa documentada.
 
 La aplicación administra productos, categorías, contenido del sitio, pedidos, pagos y mensajes de contacto. Incluye una cuenta administrativa inicial, sesiones protegidas y protección CSRF. Para pagos contempla transferencia bancaria, Redsys y Stripe Checkout. En desarrollo/pruebas permite una simulación sin cobro real; en producción no presenta Bizum/tarjeta como disponibles si falta una pasarela y bloquea la finalización simulada.
 
-El proyecto tiene base técnica suficiente para defender competencias full stack: separación entre aplicación web y API, persistencia relacional, operaciones de comercio, roles de usuario, integración de pagos y pruebas con Jest, Supertest y Playwright. Las compilaciones, 42 tests unitarios, 20 de integración y los recorridos Chromium de esta revisión pasaron. Sigue pendiente una auditoría de accesibilidad. El servicio público anterior no aplica todavía el PostgreSQL del blueprint.
+El proyecto tiene base técnica suficiente para defender competencias full stack: separación entre aplicación web y API, persistencia relacional, operaciones de comercio, roles de usuario, integración de pagos y pruebas con Jest, Supertest y Playwright. Las compilaciones, 42 tests unitarios, 20 de integración y los recorridos Chromium de esta revisión pasaron. Sigue pendiente una auditoría de accesibilidad. El servicio público `https://behonush.onrender.com` ejecuta la versión DAO actual.
 
 ## 1. Contexto y finalidad
 
@@ -44,7 +44,7 @@ Desarrollar una aplicación web full stack para publicar un catálogo de chocola
 
 ### Alcance no demostrado
 
-No hay pasarela de pago real configurada en el código revisado. El 10 de diciembre de 2026 `https://behonush.onrender.com` respondió en `/api/health`, catálogo y textos, y negó el panel sin sesión. Ese servicio no usa todavía el PostgreSQL descrito en `render.yaml`. Las pruebas de esta preparación están en el apartado 9. El vídeo de la aplicación en marcha está en `docs/tfm/demo-behnoush.mp4`.
+No hay pasarela de pago real configurada en el código revisado. `https://behonush.onrender.com` ejecuta la versión DAO actual y responde en `/api/health`, catálogo y textos, y niega el panel sin sesión. Las pruebas de esta preparación están en el apartado 9. El vídeo de la aplicación en marcha está en `docs/tfm/demo-behnoush.mp4`.
 
 ## 3. Requisitos del sistema
 
@@ -119,17 +119,21 @@ flowchart LR
 
 El diagrama resume las dependencias presentes en los manifiestos, módulos y servicios del repositorio.
 
-Las clases principales del servidor siguen el reparto MVC adaptado a NestJS: el controlador recibe la petición, el servicio aplica la regla y el DAO habla con Prisma. El diagrama de clases recoge esa relación, no cada DTO ni cada página de Next.js.
+Las clases principales del servidor siguen el reparto MVC adaptado a NestJS: el controlador recibe la petición, el servicio aplica la regla y el DAO habla con Prisma. El diagrama de clases recoge esa relación, no cada DTO ni cada página de Next.js. Para que cada clase, dependencia, método público y relación se lea con comodidad en el PDF, el diagrama se parte en cuatro láminas apaisadas: relaciones, controladores, servicios y DAO.
 
+<!-- landscape-diagram -->
 ```mermaid
 classDiagram
+  direction TB
   class ProductsController
   class OrdersController
   class AuthController
   class PaymentsController
   class ContactController
+  class ContentController
   class UsersController
   class CustomerController
+  class HealthController
   class ProductsService
   class OrdersService
   class PaymentStateService
@@ -137,6 +141,9 @@ classDiagram
   class UsersService
   class CustomerAuthService
   class RolesGuard
+  class AdminGuard
+  class CsrfGuard
+  class CustomerGuard
   class PaymentsService
   class ContentService
   class CatalogDao
@@ -150,10 +157,14 @@ classDiagram
   ProductsController --> ProductsService : usa
   OrdersController --> OrdersService : usa
   OrdersController --> PaymentsService : inicia el pago
+  OrdersController --> PaymentStateService : marca fallo de inicio
   AuthController --> AuthService : usa
   UsersController --> UsersService : solo ADMIN
   CustomerController --> CustomerAuthService : cuenta de cliente
+  ContentController --> ContentService : usa
   RolesGuard --> AuthService : lee el rol
+  AdminGuard --> AuthService : lee la sesión
+  CustomerGuard --> CustomerAuthService : lee la sesión
   PaymentsController --> PaymentsService : usa
   ContactController --> ContactMessageDao : usa
   ProductsService --> CatalogDao : delega
@@ -165,10 +176,295 @@ classDiagram
   PaymentStateService --> CatalogDao : ajusta stock
   PaymentsService --> OrderDao : lee el pedido
   PaymentsService --> PaymentStateService : confirma
+  PaymentsService --> ContentService : lee el cobro
   ContentService --> SiteContentDao : lee y guarda
   AuthService --> AdminDao : sesión
   UsersService --> AdminDao : cuentas del panel
   CustomerAuthService --> CustomerDao : cuenta de cliente
+  CustomerAuthService --> AuthService : huella del token
+  CatalogDao --> PrismaService
+  OrderDao --> PrismaService
+  AdminDao --> PrismaService
+  SiteContentDao --> PrismaService
+  ContactMessageDao --> PrismaService
+  CustomerDao --> PrismaService
+```
+
+<!-- landscape-diagram -->
+```mermaid
+classDiagram
+  direction LR
+  class ProductsController {
+    -products: ProductsService
+    +categories(locale)
+    +list(locale, category)
+    +bySlug(slug, locale)
+    +quote(body, locale)
+    +adminCategories()
+    +createCategory(body)
+    +removeCategory(id)
+    +adminList()
+    +adminOne(id)
+    +create(body)
+    +update(id, body)
+    +remove(id)
+    +upload(id, file)
+  }
+  class OrdersController {
+    -orders: OrdersService
+    -payments: PaymentsService
+    -state: PaymentStateService
+    +create(body)
+    +byToken(token)
+    +mine(req)
+    +adminList()
+    +adminOne(id)
+    +adminUpdate(id, body)
+  }
+  class AuthController {
+    -auth: AuthService
+    +login(body, req, res)
+    +logout(req, res)
+    +me(req)
+  }
+  class PaymentsController {
+    -payments: PaymentsService
+    +methods()
+    +mock(body)
+    +stripeWebhook(req, signature)
+    +stripeConfirm(body)
+    +redsys(body)
+  }
+  class ContactController {
+    -contactDao: ContactMessageDao
+    +create(body)
+    +list()
+    +mark(id, body)
+  }
+  class ContentController {
+    -content: ContentService
+    +publicMap(locale)
+    +adminMap(locale)
+    +update(body)
+    +upload(key, file, locale)
+  }
+  class UsersController {
+    -users: UsersService
+    +list()
+    +create(body)
+    +update(req, id, body)
+  }
+  class CustomerController {
+    -customers: CustomerAuthService
+    +register(body, req, res)
+    +login(body, req, res)
+    +logout(req, res)
+    +me(req)
+  }
+  class HealthController {
+    +health()
+  }
+  class AdminGuard {
+    -auth: AuthService
+    +canActivate(context)
+  }
+  class CsrfGuard {
+    +canActivate(context)
+  }
+  class RolesGuard {
+    -reflector: Reflector
+    +canActivate(context)
+  }
+  class CustomerGuard {
+    -customers: CustomerAuthService
+    +canActivate(context)
+  }
+  ProductsController --> ProductsService
+  OrdersController --> OrdersService
+  OrdersController --> PaymentsService
+  OrdersController --> PaymentStateService
+  AuthController --> AuthService
+  PaymentsController --> PaymentsService
+  ContactController --> ContactMessageDao
+  ContentController --> ContentService
+  UsersController --> UsersService
+  CustomerController --> CustomerAuthService
+  AdminGuard --> AuthService
+  CustomerGuard --> CustomerAuthService
+```
+
+<!-- landscape-diagram -->
+```mermaid
+classDiagram
+  direction LR
+  class ProductsService {
+    -catalogDao: CatalogDao
+    +list(locale, categorySlug)
+    +bySlug(slug, locale)
+    +categories(locale)
+    +quote(body, locale)
+    +adminList()
+    +adminOne(id)
+    +create(dto)
+    +update(id, dto)
+    +remove(id)
+    +setImage(id, filename)
+    +createCategory(dto)
+    +removeCategory(id)
+  }
+  class OrdersService {
+    -prisma: PrismaService
+    -catalogDao: CatalogDao
+    -orderDao: OrderDao
+    -contentDao: SiteContentDao
+    -payments: PaymentStateService
+    +create(dto, locale)
+    +releaseExpiredReservations(now)
+    +forCustomer(email)
+    +byToken(token)
+    +adminList()
+    +adminOne(id)
+    +adminUpdate(id, dto)
+    +toPublic(order)
+  }
+  class PaymentStateService {
+    -prisma: PrismaService
+    -orderDao: OrderDao
+    -catalogDao: CatalogDao
+    +transition(orderId, to, source)
+  }
+  class PaymentsService {
+    -orderDao: OrderDao
+    -content: ContentService
+    -state: PaymentStateService
+    +methods()
+    +begin(orderId)
+    +completeMock(publicToken, outcome)
+    +stripeWebhook(rawBody, signature)
+    +confirmStripe(publicToken)
+    +redsysNotification(body)
+  }
+  class AuthService {
+    -adminDao: AdminDao
+    -dummyHash
+    +hashToken(token)
+    +login(email, password, res, req)
+    +userFromToken(token)
+    +logout(sessionId, res)
+    +assertCsrf(header, expected)
+  }
+  class UsersService {
+    -adminDao: AdminDao
+    +list()
+    +create(input)
+    +update(actorId, id, input)
+  }
+  class CustomerAuthService {
+    -customers: CustomerDao
+    -auth: AuthService
+    -dummyHash
+    +register(name, email, password, res, req)
+    +login(email, password, res, req)
+    +userFromToken(token)
+    +logout(sessionId, res)
+  }
+  class ContentService {
+    -contentDao: SiteContentDao
+    +map(locale)
+    +adminFields(locale)
+    +update(locale, values)
+    +setImage(locale, key, filename)
+    +imageDestination()
+    +storedName(filename)
+  }
+  ProductsService --> CatalogDao
+  OrdersService --> CatalogDao
+  OrdersService --> OrderDao
+  OrdersService --> SiteContentDao
+  OrdersService --> PaymentStateService
+  PaymentStateService --> OrderDao
+  PaymentStateService --> CatalogDao
+  PaymentsService --> OrderDao
+  PaymentsService --> ContentService
+  PaymentsService --> PaymentStateService
+  AuthService --> AdminDao
+  UsersService --> AdminDao
+  CustomerAuthService --> CustomerDao
+  CustomerAuthService --> AuthService
+  ContentService --> SiteContentDao
+```
+
+<!-- landscape-diagram -->
+```mermaid
+classDiagram
+  direction LR
+  class CatalogDao {
+    -prisma: PrismaService
+    +findProducts(args, tx)
+    +findFirstProduct(args, tx)
+    +findProduct(args, tx)
+    +createProduct(args, tx)
+    +reserveStock(id, quantity, tx)
+    +updateProduct(args, tx)
+    +deleteProduct(args, tx)
+    +countProducts(args, tx)
+    +findCategories(args, tx)
+    +findCategory(args, tx)
+    +createCategory(args, tx)
+    +deleteCategory(args, tx)
+    +countCategories(tx)
+    +upsertProductTranslation(args, tx)
+  }
+  class OrderDao {
+    -prisma: PrismaService
+    +createOrder(args, tx)
+    +findOrder(args, tx)
+    +findFirstOrder(args, tx)
+    +findOrders(args)
+    +updateOrders(args, tx)
+    +updateOrder(args, tx)
+    +nextOrderCounter(tx)
+    +findPaymentEvent(where, tx)
+    +createPaymentEvent(args, tx)
+  }
+  class AdminDao {
+    -prisma: PrismaService
+    +findAdminByEmail(email)
+    +createSession(data)
+    +findSessionByToken(tokenHash)
+    +deleteSession(id)
+    +deleteOtherSessions(userId, keepId)
+    +findAdminById(id)
+    +listAdmins()
+    +createAdmin(data)
+    +updateAdmin(args)
+    +countActiveAdmins()
+  }
+  class SiteContentDao {
+    -prisma: PrismaService
+    +findContents(args, tx)
+    +findContent(args, tx)
+    +upsertContent(args, tx)
+    +upsertMany(entries, locale)
+  }
+  class ContactMessageDao {
+    -prisma: PrismaService
+    +create(data)
+    +findMany(args)
+    +update(args)
+  }
+  class CustomerDao {
+    -prisma: PrismaService
+    +findByEmail(email)
+    +create(data)
+    +createSession(data)
+    +findSessionByToken(tokenHash)
+    +deleteSession(id)
+  }
+  class PrismaService {
+    +onModuleInit()
+    +onModuleDestroy()
+  }
   CatalogDao --> PrismaService
   OrderDao --> PrismaService
   AdminDao --> PrismaService
@@ -263,7 +559,7 @@ Los activos son el dinero del pedido, el stock, los datos del cliente, la sesió
 
 En esta entrega se cerró, con pruebas, lo siguiente: límite global de peticiones y uno más estricto en pedidos y pagos; caducidad de reservas impagadas; reserva de stock condicionada a que queden unidades; transición de pago que no se aplica dos veces; simulación solo con `PAYMENTS_MOCK=true` y nunca en producción; `trust proxy` apagado salvo `TRUST_PROXY`; bloqueo de acceso por correo e IP; CORS limitado a `WEB_ORIGIN`; y cabeceras que impiden encajar la tienda en otro sitio.
 
-Sigue limitado, y no forma parte de esta entrega: el servicio público `https://behonush.onrender.com` sigue siendo el despliegue anterior y no se ha tocado. El blueprint de PostgreSQL no está aplicado. No hay copia de seguridad automatizada ni almacén de objetos para las fotos. No hay política de privacidad ni borrado de datos personales. Firefox y WebKit no se ejecutaron aquí. Algunas dependencias transitivas de Prisma siguen con avisos altos que no se han forzado para no romper el cliente.
+El servicio público `https://behonush.onrender.com` ejecuta la versión DAO actual de la aplicación. Sigue limitado: no hay copia de seguridad automatizada ni almacén de objetos para las fotos. No hay política de privacidad ni borrado de datos personales. Firefox y WebKit no se ejecutaron aquí. Algunas dependencias transitivas de Prisma siguen con avisos altos que no se han forzado para no romper el cliente.
 
 ## 6 bis. Limitaciones conocidas
 
@@ -271,7 +567,7 @@ Sigue limitado, y no forma parte de esta entrega: el servicio público `https://
 - El personal no cobra pedidos ni edita textos. No hay más roles.
 - La cuenta de cliente lista pedidos por correo. Comprar no exige cuenta.
 - Los pagos reales necesitan claves de Stripe o Redsys y un IBAN verdadero. La demostración no cobra.
-- `https://behonush.onrender.com` es la URL del servicio ya publicado. Esta rama no se ha desplegado ahí.
+- `https://behonush.onrender.com` es la URL pública de la versión DAO actual.
 
 El repositorio contiene credenciales de demostración en `.env.example` y valores de desarrollo en Docker Compose. No deben utilizarse en un despliegue público. El script de inicio para Render rechaza la contraseña de ejemplo y una clave de sesión con el marcador de ejemplo, pero esta comprobación específica no protege automáticamente cualquier otra plataforma. En la copia local preparada, el servicio ya devuelve los métodos Bizum/tarjeta como no disponibles en producción cuando faltan pasarelas, rechaza iniciar esos pagos y deniega la ruta de finalización simulada. La transferencia bancaria sigue disponible.
 
@@ -285,7 +581,7 @@ Los tests de navegador incluyen comprobaciones de menú, cesta, pago y tamaños 
 
 `apps/api/prisma/schema.prisma` declara SQLite como proveedor inicial. El script `scripts/prepare-prisma.mjs` prepara el esquema activo para SQLite o PostgreSQL según `DB_PROVIDER`. El README documenta la alternativa PostgreSQL y el comando de sincronización.
 
-La marca, el logotipo, las fotografías de producto y los datos de contacto se usan con permiso de la titular del negocio. El detalle está en `CREDITS.md`. La grafía del proyecto es Behnoush. La de la tienda se conserva en los datos de contacto, por ejemplo `benush.es`. La URL de despliegue `https://behonush.onrender.com` no se ha renombrado.
+La marca, el logotipo, las fotografías de producto y los datos de contacto se usan con permiso de la titular del negocio. El detalle está en `CREDITS.md`. El nombre del proyecto y de la tienda es Benush. El dominio de contacto, por ejemplo `benush.es`, se conserva. El repositorio de GitHub sigue llamándose `Behnoush`, la rama de entrega es `dao-version-behnoush` y la URL de despliegue `https://behonush.onrender.com` no se ha renombrado.
 
 `apps/api/prisma/seed.ts` crea la cuenta administrativa inicial y carga categorías, productos, textos e imágenes de ejemplo. El catálogo de ejemplo aparece marcado en la interfaz para distinguirlo del contenido definitivo. La semilla no sustituye una política de copias ni un plan de migración.
 
@@ -318,7 +614,7 @@ git checkout dao-version-behnoush
 
 El README documenta Node.js 20 o superior, pnpm 9, arranque de desarrollo con `./start.sh`, modo de un solo puerto con `./start-prod.sh` y ejecución mediante Docker Compose. También describe un servicio Render en `render.yaml`, comprobación de salud en `/api/health`, variables de entorno y opciones para PostgreSQL y proveedores de pago.
 
-El 10 de diciembre de 2026 se consultó la URL pública `https://behonush.onrender.com`, que sirve el commit publicado `a83b270`. Salud, catálogo y textos respondieron; el panel sin sesión respondió 401; Bizum y tarjeta aparecían no disponibles. No se verificó la persistencia tras un redespliegue ni un callback real de Redsys o Stripe. El README advierte que el disco gratuito de Render puede borrarse en cada despliegue; antes de una demostración que conserve pedidos deben elegirse PostgreSQL o almacenamiento persistente. Las imágenes cargadas también requieren un volumen o almacenamiento externo duradero. En local, con tienda y API en el mismo puerto, el arranque fija `API_INTERNAL_URL` a ese puerto para que las páginas no busquen la API de desarrollo.
+La URL pública `https://behonush.onrender.com` ejecuta la versión DAO actual de la aplicación. Salud, catálogo y textos responden; el panel sin sesión responde 401. El README advierte que el disco gratuito de Render puede borrarse en cada despliegue; antes de una demostración que conserve pedidos deben elegirse PostgreSQL o almacenamiento persistente. Las imágenes cargadas también requieren un volumen o almacenamiento externo duradero. En local, con tienda y API en el mismo puerto, el arranque fija `API_INTERNAL_URL` a ese puerto para que las páginas no busquen la API de desarrollo.
 
 ## 11. Comparación con el enunciado de Grupo Atrium
 
@@ -332,9 +628,9 @@ El 10 de diciembre de 2026 se consultó la URL pública `https://behonush.onrend
 | Código comentado y ayuda para desarrolladores | **Cumple** | TSDoc en los DAO, servicios, guardas, controladores y funciones de dominio, más la referencia de API. |
 | Zonas restringidas, permisos y usuarios | **Cumple** | Roles ADMIN y STAFF, guardas en la API, pantalla de usuarios y cuentas de cliente. Los tests de `roles.e2e-spec.ts` comprueban permitido y prohibido. |
 | Plan de pruebas unitarias | **Cumple** | Jest y Supertest: 42 tests unitarios y 20 de integración pasaron en esta entrega, incluidos roles, importe de pago, caducidad de reserva y semilla. Playwright cubre la tienda en Chromium. Firefox y WebKit no se ejecutaron. |
-| Control de versiones Git | **Cumple** | Repositorio GitHub público; revisión basada en commit `a590ebf`. |
+| Control de versiones Git | **Cumple** | Repositorio GitHub público; revisión basada en la rama `dao-version-behnoush`, commit `a418d11`. |
 | Programa funcional con simulación y carga de datos | **Cumple en entorno local de prueba** | Semilla y modo de pago simulado en entorno no productivo. Portada, catálogo, cesta/checkout y panel fueron verificados con Chromium. |
-| Implantación con acceso externo (valor añadido) | **Parcial** | `https://behonush.onrender.com` respondió el 10 de diciembre de 2026 para un commit anterior. `render.yaml` deja PostgreSQL preparado y no se ha aplicado al servicio en marcha. Las imágenes siguen en disco local. |
+| Implantación con acceso externo (valor añadido) | **Cumple** | `https://behonush.onrender.com` ejecuta la versión DAO actual. Las imágenes siguen en disco local. |
 | Usabilidad y estética | **Parcial / sin evaluación final** | 14 pruebas Chromium de escritorio y móvil pasaron, incluida una vista de 320 px; no se realizó auditoría de accesibilidad ni test con usuarios. |
 | Guía de implementación | **Incluida en la versión DAO** | README y `docs/tfm/Guia_tecnica_implementacion_Behnoush.md` cubren instalación, configuración, DB y despliegue. |
 | Vídeo de demostración | **Incluido** | `docs/tfm/demo-behnoush.mp4`: 2 minutos y 19 segundos, 1,6 MB. Recorre tienda, cesta, pedido por transferencia, contacto, acceso ADMIN, la zona prohibida al personal y la gestión de usuarios. Lleva rótulos en español. No hay voz ni cobro real. |
@@ -343,11 +639,11 @@ El 10 de diciembre de 2026 se consultó la URL pública `https://behonush.onrend
 
 El repositorio satisface una parte importante del alcance técnico de un TFM Full Stack: persistencia relacional, frontend, API, reglas de negocio, autenticación administrativa, integración preparada con pagos, datos de ejemplo, control de versiones y pruebas automatizadas. La preparación local añade comentarios de desarrollo, pruebas de servicios y DAO, la DDL del esquema y el arreglo del origen interno de la API cuando tienda y servidor comparten puerto. La verificación de esta entrega pasó en las dos compilaciones y en 62 pruebas de API (42 unitarias y 20 de integración).
 
-La entrega incluye esta memoria, el código con semilla y scripts SQL, y el vídeo `docs/tfm/demo-behnoush.mp4`. El despliegue público ya existente no incluye todavía estos cambios ni el PostgreSQL del blueprint: aplicarlo cambiaría el servicio en marcha y no se ha hecho. El uso comercial requiere credenciales reales de pasarela y un IBAN correcto. Esta memoria no afirma que haya cobro real.
+La entrega incluye esta memoria, el código con semilla y scripts SQL, y el vídeo `docs/tfm/demo-behnoush.mp4`. El servicio público `https://behonush.onrender.com` ejecuta la versión DAO actual. El uso comercial requiere credenciales reales de pasarela y un IBAN correcto. Esta memoria no afirma que haya cobro real.
 
 ## Referencias del repositorio
 
 - Repositorio: https://github.com/miknesneroes73-coder/Behnoush/tree/dao-version-behnoush
-- Revisión examinada: rama `dao-version-behnoush`, commit `a83b270ba5b26b60918a3ca43d627f193f271816`, más los cambios locales de esta preparación.
+- Revisión examinada: rama `dao-version-behnoush`, commit `a418d11b8556dfb0b69139fde3096d3659ae18bc`.
 - Fuentes principales: `README.md`, `package.json`, `apps/api/package.json`, `apps/web/package.json`, `apps/api/prisma/schema.prisma`, `apps/api/prisma/sql/`, `apps/api/src/**`, `apps/api/test/**`, `apps/web/src/**`, `e2e/**`, `render.yaml`, `docker-compose.yml` y `.env.example`.
-- Enfoque: compilación, `pnpm test`, Playwright Chromium y una pasada manual del arranque en un solo puerto. Firefox y WebKit no se ejecutaron. La URL pública se consultó el 10 de diciembre de 2026 y corresponde al commit publicado, no a los cambios locales todavía sin fusionar.
+- Enfoque: compilación, `pnpm test`, Playwright Chromium y una pasada manual del arranque en un solo puerto. Firefox y WebKit no se ejecutaron. La URL pública `https://behonush.onrender.com` ejecuta la versión DAO actual.

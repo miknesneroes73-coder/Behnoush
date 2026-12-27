@@ -4,6 +4,7 @@ import { CommerceModule } from '../orders/commerce.module';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 
+/** Inicio y confirmación de pagos. */
 @Module({
   imports: [ContentModule, CommerceModule],
   controllers: [PaymentsController],

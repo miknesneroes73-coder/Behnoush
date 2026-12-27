@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { t } from '@/lib/i18n';
 
+/** Envía el formulario firmado de Redsys. */
 export default function RedsysRedirectPage() {
   const formRef = useRef<HTMLFormElement>(null);
 

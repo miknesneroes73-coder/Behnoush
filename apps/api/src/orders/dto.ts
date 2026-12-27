@@ -17,6 +17,7 @@ import {
 } from 'class-validator';
 import { PAYMENT_STATUSES } from '../domain/payment-status';
 
+/** Línea de pedido: slug del producto y cantidad entre 1 y 20. */
 export class OrderItemDto {
   @IsString()
   @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: 'El producto no es válido' })
@@ -29,6 +30,7 @@ export class OrderItemDto {
   quantity!: number;
 }
 
+/** Datos de un pedido nuevo. El precio no viaja en este cuerpo: lo pone el servidor. */
 export class CreateOrderDto {
   @IsArray()
   @ArrayMinSize(1, { message: 'El carrito está vacío' })
@@ -79,6 +81,7 @@ export class CreateOrderDto {
   delivery?: 'shipping' | 'pickup';
 }
 
+/** Cambio administrativo del estado de pago o de preparación. */
 export class UpdateOrderDto {
   @IsOptional()
   @IsIn(PAYMENT_STATUSES, { message: 'Estado de pago no válido' })

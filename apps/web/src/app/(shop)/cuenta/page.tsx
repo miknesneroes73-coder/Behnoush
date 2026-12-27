@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { browserApi } from '@/lib/api';
 
+/** Alta y acceso de la cuenta de cliente. */
 export default function AccountPage() {
   const router = useRouter();
   const [mode, setMode] = useState<'login' | 'register'>('login');

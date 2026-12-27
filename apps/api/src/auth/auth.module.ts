@@ -7,6 +7,7 @@ import { AdminGuard, CsrfGuard, CustomerGuard, RolesGuard } from './guards';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 
+/** Autenticación del panel, cuentas de personal y sesiones de cliente. */
 @Module({
   controllers: [AuthController, UsersController, CustomerController],
   providers: [AuthService, CustomerAuthService, UsersService, AdminGuard, CsrfGuard, RolesGuard, CustomerGuard],

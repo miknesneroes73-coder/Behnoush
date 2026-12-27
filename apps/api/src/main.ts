@@ -4,6 +4,7 @@ import { AppModule } from './app.module';
 import { configureApp } from './configure-app';
 import { attachProductionWeb } from './web-host';
 
+/** Arranca NestJS, aplica la configuración común y escucha en `0.0.0.0`. */
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true });
   configureApp(app);
