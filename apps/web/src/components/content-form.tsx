@@ -6,6 +6,7 @@ import { browserApi } from '@/lib/api';
 
 type Field = { key: string; type: 'short' | 'long' | 'image'; label: string; group?: string; value: string };
 
+/** Formulario de textos e imágenes del sitio, filtrado por grupos. */
 export function ContentForm({ title, groups }: { title: string; groups: string[] }) {
   const { csrfToken } = useAdmin();
   const [fields, setFields] = useState<Field[]>([]);

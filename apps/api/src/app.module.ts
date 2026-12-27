@@ -12,6 +12,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ProductsModule } from './products/products.module';
 import { HealthController } from './health.controller';
 
+/** Módulo raíz de la API: configuración, límite de peticiones y módulos de dominio. */
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../../.env'] }),

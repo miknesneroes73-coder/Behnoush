@@ -17,6 +17,7 @@ type AdminOrder = {
   createdAt: string;
 };
 
+/** Listado de pedidos del panel. */
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [error, setError] = useState('');

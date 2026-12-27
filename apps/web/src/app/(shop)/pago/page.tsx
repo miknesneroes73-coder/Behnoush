@@ -10,6 +10,7 @@ import type { OrderView, PaymentMethodInfo, PaymentStart, QuoteItem, ShopContent
 
 type Method = 'bizum' | 'card' | 'transfer';
 
+/** Datos de entrega y elección del método de pago. */
 export default function CheckoutPage() {
   const { items, ready, clear } = useCart();
   const router = useRouter();
@@ -238,7 +239,7 @@ export default function CheckoutPage() {
                   <div className="alert">El pago con tarjeta no está disponible porque no hay una pasarela configurada.</div>
                 ) : (
                   <>
-                    <p>El pago con tarjeta se hace en la pasarela de Stripe o Redsys. Behnoush no guarda el número de la tarjeta.</p>
+                    <p>El pago con tarjeta se hace en la pasarela de Stripe o Redsys. Benush no guarda el número de la tarjeta.</p>
                     <div className="secure-box">
                       <div className="lock">Pago seguro · estos campos no se envían</div>
                       <div className="field"><label>Nombre en la tarjeta</label><input disabled placeholder="Como aparece en la tarjeta" /></div>

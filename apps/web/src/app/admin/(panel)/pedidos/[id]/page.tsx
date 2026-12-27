@@ -28,6 +28,7 @@ type Detail = {
   events: Array<{ id: string; type: string; provider: string; createdAt: string }>;
 };
 
+/** Detalle de un pedido y cambio de estado. */
 export default function AdminOrderPage() {
   const params = useParams<{ id: string }>();
   const { csrfToken, role } = useAdmin();

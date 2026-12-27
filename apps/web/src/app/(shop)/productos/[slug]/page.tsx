@@ -6,6 +6,7 @@ import { ApiError, serverGet } from '@/lib/api';
 import { formatPriceLabel } from '@/lib/format';
 import type { Product } from '@/lib/types';
 
+/** Ficha de un producto. */
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   let product: Product;

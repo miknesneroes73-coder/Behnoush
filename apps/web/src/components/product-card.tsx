@@ -6,6 +6,7 @@ import { QuantityStepper } from '@/components/quantity-stepper';
 import { formatPriceLabel } from '@/lib/format';
 import type { Product } from '@/lib/types';
 
+/** Tarjeta de catálogo con precio, stock y alta rápida en la cesta. */
 export function ProductCard({ product }: { product: Product }) {
   const { items, adjust, setQuantity } = useCart();
   const quantity = quantityOf(items, product.slug);

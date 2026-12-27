@@ -8,6 +8,7 @@ import { t } from '@/lib/i18n';
 
 const AdminContext = createContext({ email: '', role: 'STAFF', csrfToken: '' });
 
+/** Sesión del panel: correo, rol y token CSRF. */
 export function useAdmin() {
   return useContext(AdminContext);
 }
@@ -21,6 +22,7 @@ const links = [
   { href: '/admin/usuarios', label: 'Usuarios', roles: ['ADMIN'] },
 ];
 
+/** Muestra el contenido solo si la sesión es ADMIN. */
 export function AdminOnly({ children }: { children: React.ReactNode }) {
   const { role } = useAdmin();
   if (role === 'ADMIN') return <>{children}</>;
@@ -32,6 +34,7 @@ export function AdminOnly({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Marco del panel: comprueba la sesión y muestra solo las zonas del rol. */
 export function AdminShell({
   email,
   role,
@@ -61,7 +64,7 @@ export function AdminShell({
       <div className="admin-shell">
         <aside className="admin-side">
           <Link href="/admin/productos" className="display" style={{ fontSize: '1.6rem', padding: '0.4rem 0.75rem' }}>
-            Behnoush
+            Benush
           </Link>
           <div className="admin-email">{email}</div>
           <div className="admin-email">{role === 'ADMIN' ? 'Rol ADMIN' : 'Rol personal'}</div>

@@ -47,6 +47,7 @@ function MockPayment() {
   );
 }
 
+/** Simulación de pago fuera de producción. */
 export default function MockPaymentPage() {
   return (
     <Suspense fallback={<section className="wrap section">{t('states.loading')}</section>}>

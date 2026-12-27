@@ -27,6 +27,7 @@ const empty = {
   imagePath: '',
 };
 
+/** Formulario de alta o edición de producto, con precio en euros. */
 export function ProductEditor({ id }: { id?: string }) {
   const { csrfToken } = useAdmin();
   const router = useRouter();

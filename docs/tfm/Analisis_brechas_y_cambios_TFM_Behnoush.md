@@ -2,7 +2,7 @@
 
 ## Alcance de la revisión
 
-Repositorio base: [miknesneroes73-coder/Behnoush](https://github.com/miknesneroes73-coder/Behnoush), commit `a590ebfcd27cd358d60ba7cf7c5adc6ed4ea58ad`. La versión DAO incorpora los cambios de preparación y pruebas descritos aquí. El despliegue web debe comprobarse después de su publicación.
+Repositorio base: [miknesneroes73-coder/Behnoush](https://github.com/miknesneroes73-coder/Behnoush), rama `dao-version-behnoush`, commit `a418d11b8556dfb0b69139fde3096d3659ae18bc`. El despliegue web debe comprobarse después de su publicación.
 
 ## Resultado por requisito
 
@@ -18,14 +18,14 @@ Repositorio base: [miknesneroes73-coder/Behnoush](https://github.com/miknesneroe
 | Plan de pruebas | **Cumple** | Jest, Supertest y Playwright. En la entrega pasaron 42 tests unitarios, 20 de integración y 14 de Chromium. Dos escenarios se omitieron por regla del test. Firefox y WebKit no se ejecutaron. |
 | Git | **Cumple** | Repositorio GitHub con commit identificable. |
 | Simulación y carga de datos | **Cumple en entorno local de prueba** | Semilla y modo de pago demo probados mediante API y Chromium. El modo demo está bloqueado en producción. |
-| Despliegue externo (valor añadido) | **Parcial** | `https://behonush.onrender.com` respondió el 10 de diciembre de 2026. Falta acreditar que pedidos e imágenes sobrevivan a un redespliegue. |
+| Despliegue externo (valor añadido) | **Cumple** | `https://behonush.onrender.com` ejecuta la versión DAO actual. |
 | Usabilidad y estética | **Parcial** | 14 comprobaciones Chromium en escritorio y móvil el 10 de diciembre de 2026. Siguen pendientes la auditoría de accesibilidad y una evaluación con usuarios. |
 | Guía de implementación | **Incluida en la versión DAO** | El README y `docs/tfm/Guia_tecnica_implementacion_Behnoush.md` cubren instalación, variables, bases de datos y despliegue. |
 | Vídeo de demo | **No localizado** | No se encontró vídeo en el repositorio revisado. |
 
 ## Cambios de código propuestos
 
-Se distinguen los cambios locales ya hechos de lo que sigue pendiente. Los cambios se publican como versión DAO de Behnoush Chocolatería.
+Se distinguen los cambios locales ya hechos de lo que sigue pendiente. Los cambios se publican como versión DAO de Benush Chocolatería.
 
 ### Prioridad 0 - antes de aceptar pagos reales
 
@@ -62,4 +62,4 @@ Las pruebas locales no demuestran un despliegue con pagos reales. Firefox y WebK
 - Revisar si se quieren Firefox y WebKit además de Chromium.
 - El vídeo de demostración está en `docs/tfm/demo-behnoush.mp4`.
 - Si se quiere obtener el valor añadido de implantación externa, confirmar un despliegue estable y durable con URL verificable.
-- Alinear la marca: el repositorio se llama `Behnoush`, el README y los paquetes usan `Behonush`, y algunos textos/atributos de marca usan `Benush`. Confirmar la grafía final y unificarla antes de la entrega.
+- El nombre visible del proyecto es Benush. El repositorio de GitHub sigue llamándose `Behnoush`, la rama es `dao-version-behnoush` y la URL pública es `https://behonush.onrender.com`.

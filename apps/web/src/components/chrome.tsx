@@ -6,11 +6,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useCart } from '@/components/cart';
 import type { ShopContent } from '@/lib/types';
 
+/** Líneas de dirección de contacto, sin huecos vacíos. */
 function lines(content: ShopContent) {
   const city = [content.contact_postal, content.contact_locality].filter(Boolean).join(' ');
   return [content.contact_street, city, content.contact_region].filter(Boolean);
 }
 
+/** Cabecera de la tienda, con menú desplegable y recuento de la cesta. */
 export function SiteHeader({ content }: { content: ShopContent }) {
   const pathname = usePathname();
   const { count, ready } = useCart();
@@ -47,7 +49,7 @@ export function SiteHeader({ content }: { content: ShopContent }) {
       <header className="site-header">
         <div className="wrap header-inner">
           <Link className="brand" href="/" onClick={() => setOpen(false)}>
-            <img src="/brand/logo.jpg" alt={content.shop_name ? `${content.shop_name} ${content.brand_tag || ''}`.trim() : 'Behnoush'} />
+            <img src="/brand/logo.jpg" alt={content.shop_name ? `${content.shop_name} ${content.brand_tag || ''}`.trim() : 'Benush'} />
           </Link>
           <div className="nav-menu" ref={rootRef}>
             <button
@@ -112,6 +114,7 @@ export function SiteHeader({ content }: { content: ShopContent }) {
   );
 }
 
+/** Pie de la tienda con contacto y textos legales. */
 export function SiteFooter({ content }: { content: ShopContent }) {
   const address = lines(content);
   const socials = [
@@ -127,7 +130,7 @@ export function SiteFooter({ content }: { content: ShopContent }) {
             <img src="/mark.svg" alt="" width={42} height={42} />
             <span className="brand-text">
               <span className="brand-name" style={{ color: '#f6f0e6' }}>
-                {content.shop_name || 'Behnoush'}
+                {content.shop_name || 'Benush'}
               </span>
               <span className="brand-tag">{content.footer_tag || 'Hecho a la vista'}</span>
             </span>
@@ -188,6 +191,7 @@ export function SiteFooter({ content }: { content: ShopContent }) {
   );
 }
 
+/** Mapa de contacto, si hay una URL https configurada. */
 export function MapCard({ content }: { content: ShopContent }) {
   const embed = safeHttps(content.contact_map_embed);
   const cityLine = [content.contact_street, content.contact_locality].filter(Boolean).join(', ');
@@ -204,7 +208,7 @@ export function MapCard({ content }: { content: ShopContent }) {
     <div className="map-placeholder" role="img" aria-label={cityLine || 'Mapa de la tienda'}>
       <span className="pin" />
       <div className="map-card">
-        <strong>{content.shop_name || 'Behnoush'}</strong>
+        <strong>{content.shop_name || 'Benush'}</strong>
         {cityLine}
         <br />
         {content.contact_map_url ? <span className="tag-ejemplo">Abrir mapa</span> : <span className="tag-ejemplo">Ubicación de ejemplo</span>}

@@ -7,10 +7,12 @@ import { PrismaClient } from '@prisma/client';
  */
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+  /** Abre la conexión al iniciar el módulo. */
   async onModuleInit(): Promise<void> {
     await this.$connect();
   }
 
+  /** Cierra la conexión al apagar el proceso. */
   async onModuleDestroy(): Promise<void> {
     await this.$disconnect();
   }

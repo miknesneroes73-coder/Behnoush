@@ -4,6 +4,7 @@ import { MapCard } from '@/components/chrome';
 import { getContent, serverGet } from '@/lib/api';
 import type { Product, ShopContent } from '@/lib/types';
 
+/** Portada con productos destacados y textos de la tienda. */
 export default async function HomePage() {
   const [content, products] = await Promise.all([
     getContent(),

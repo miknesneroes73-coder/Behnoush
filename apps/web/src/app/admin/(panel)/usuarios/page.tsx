@@ -13,6 +13,7 @@ type StaffUser = {
   active: boolean;
 };
 
+/** Cuentas del panel. Solo ADMIN. */
 export default function UsersPage() {
   return (
     <AdminOnly>

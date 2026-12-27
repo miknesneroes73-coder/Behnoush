@@ -8,13 +8,14 @@ import '@fontsource/cormorant-garamond/600-italic.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Behnoush', template: '%s · Behnoush' },
-  description: 'Behnoush. Tienda del obrador.',
+  title: { default: 'Benush', template: '%s · Benush' },
+  description: 'Benush. Tienda del obrador.',
   icons: { icon: '/favicon.svg' },
 };
 
 export const dynamic = 'force-dynamic';
 
+/** Documento raíz: idioma, tipografías y metadatos de Benush. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
