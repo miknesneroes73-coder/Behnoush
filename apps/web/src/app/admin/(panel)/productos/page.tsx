@@ -9,6 +9,7 @@ import { formatPriceLabel } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import type { Category, Product } from '@/lib/types';
 
+/** Listado de productos del panel. */
 export default function AdminProductsPage() {
   const { csrfToken } = useAdmin();
   const [products, setProducts] = useState<Product[]>([]);

@@ -1,3 +1,5 @@
+/** Importes de cesta en céntimos de euro y conversión de un precio escrito por una persona. */
+
 export type PricedItem = {
   unitPriceCents: number;
   quantity: number;
@@ -13,6 +15,7 @@ export type CartTotals = {
   totalCents: number;
 };
 
+/** Suma líneas de 1 a 20 unidades. El total coincide con el subtotal: el envío se añade fuera. */
 export function calculateTotals(items: PricedItem[]): CartTotals {
   if (items.length === 0) {
     throw new Error('El carrito está vacío');
@@ -36,6 +39,7 @@ export function calculateTotals(items: PricedItem[]): CartTotals {
   return { lines, subtotalCents, totalCents: subtotalCents };
 }
 
+/** Presenta céntimos como euros con el formato de España. */
 export function formatEuro(cents: number): string {
   return new Intl.NumberFormat('es-ES', {
     style: 'currency',
@@ -43,6 +47,7 @@ export function formatEuro(cents: number): string {
   }).format(cents / 100);
 }
 
+/** Convierte un precio con coma o punto y como máximo dos decimales a céntimos. */
 export function eurosToCents(input: string): number {
   const normalized = input.trim().replace(/\s/g, '').replace(',', '.');
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {

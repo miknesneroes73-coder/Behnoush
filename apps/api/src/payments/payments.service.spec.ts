@@ -17,6 +17,7 @@ describe('PaymentsService production safeguards', () => {
 
   beforeEach(() => {
     runtimeEnv.NODE_ENV = 'test';
+    process.env.PAYMENTS_MOCK = 'true';
     delete process.env.STRIPE_SECRET_KEY;
     delete process.env.REDSYS_MERCHANT_CODE;
     delete process.env.REDSYS_SECRET_KEY;
@@ -47,9 +48,16 @@ describe('PaymentsService production safeguards', () => {
     expect(service.methods().card.mode).toBe('mock');
 
     runtimeEnv.NODE_ENV = 'production';
+    process.env.PAYMENTS_MOCK = 'true';
     expect(service.methods().bizum.mode).toBe('unavailable');
     expect(service.methods().card.mode).toBe('unavailable');
     expect(service.methods().transfer.mode).toBe('live');
+  });
+
+  it('does not advertise a simulation unless PAYMENTS_MOCK is explicit', () => {
+    delete process.env.PAYMENTS_MOCK;
+    expect(service.methods().bizum.mode).toBe('unavailable');
+    expect(service.methods().card.mode).toBe('unavailable');
   });
 
   it('rejects simulated payment completion in production before reading an order', async () => {

@@ -104,7 +104,7 @@
     "viewShop": "Ver la tienda",
     "logout": "Cerrar sesión",
     "loginTitle": "Entrar en el obrador",
-    "loginHelp": "Una sola cuenta. Las credenciales salen del entorno, no del código.",
+    "loginHelp": "Entra con una cuenta del panel. ADMIN gestiona usuarios, textos y cobros. El personal gestiona el catálogo.",
     "email": "Correo",
     "password": "Contraseña",
     "enter": "Entrar",

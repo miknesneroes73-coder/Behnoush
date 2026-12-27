@@ -15,6 +15,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
+/** Línea de presupuesto: slug y cantidad. */
 export class QuoteItemDto {
   @IsString()
   @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: 'El producto no es válido' })
@@ -27,6 +28,7 @@ export class QuoteItemDto {
   quantity!: number;
 }
 
+/** Cesta a presupuestar. El precio lo resuelve el servidor. */
 export class QuoteDto {
   @IsArray()
   @ArrayMinSize(1, { message: 'El carrito está vacío' })
@@ -36,6 +38,7 @@ export class QuoteDto {
   items!: QuoteItemDto[];
 }
 
+/** Alta o edición de un producto desde el panel. */
 export class UpsertProductDto {
   @IsOptional()
   @IsString()
@@ -126,6 +129,7 @@ export class UpsertProductDto {
   sortOrder?: number;
 }
 
+/** Alta de una categoría con nombre y descripción opcionales. */
 export class CreateCategoryDto {
   @IsOptional()
   @IsString()

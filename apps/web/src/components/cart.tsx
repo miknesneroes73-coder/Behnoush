@@ -2,8 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
+/** Línea de la cesta guardada en el navegador. */
 export type CartItem = { slug: string; quantity: number };
 
+/** Estado y acciones de la cesta. */
 type CartContextValue = {
   items: CartItem[];
   count: number;
@@ -19,6 +21,7 @@ const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = 'behonush-cart';
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** Recupera la cesta guardada y descarta líneas no válidas. */
 function storedItems(raw: string | null): CartItem[] {
   if (!raw) return [];
   const parsed = JSON.parse(raw) as CartItem[];
@@ -30,6 +33,7 @@ function storedItems(raw: string | null): CartItem[] {
   });
 }
 
+/** Cesta persistida en `localStorage`, con tope de 20 unidades por producto. */
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
@@ -115,12 +119,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
+/** Acceso a la cesta. Debe usarse dentro de {@link CartProvider}. */
 export function useCart() {
   const value = useContext(CartContext);
   if (!value) throw new Error('useCart debe usarse dentro de CartProvider');
   return value;
 }
 
+/** Cantidad de un producto en la cesta, o 0. */
 export function quantityOf(items: CartItem[], slug: string) {
   return items.find((item) => item.slug === slug)?.quantity ?? 0;
 }

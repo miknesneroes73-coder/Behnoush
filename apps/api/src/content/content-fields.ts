@@ -1,5 +1,7 @@
+/** Tipo de un texto editable: corto, largo o imagen. */
 export type ContentFieldType = 'short' | 'long' | 'image';
 
+/** Metadatos de un texto editable del sitio. */
 export type ContentField = {
   key: string;
   type: ContentFieldType;
@@ -7,6 +9,7 @@ export type ContentField = {
   group: 'tienda' | 'web' | 'pago';
 };
 
+/** Catálogo de textos que el panel puede editar. */
 export const CONTENT_FIELDS: ContentField[] = [
   { key: 'shop_name', type: 'short', label: 'Nombre de la tienda', group: 'tienda' },
   { key: 'brand_tag', type: 'short', label: 'Subtítulo de la marca', group: 'tienda' },
@@ -77,12 +80,15 @@ export const CONTENT_FIELDS: ContentField[] = [
   { key: 'photo_credit', type: 'short', label: 'Crédito de las fotografías', group: 'web' },
 ];
 
+/** Claves admitidas al guardar textos. */
 export const CONTENT_KEYS = new Set(CONTENT_FIELDS.map((field) => field.key));
 
+/** Idioma por defecto de la tienda. */
 export function defaultLocale(): string {
   return process.env.DEFAULT_LOCALE || 'es';
 }
 
+/** Acepta solo una URL https para el mapa embebido. */
 export function safeMapEmbed(value: string | undefined): string {
   const trimmed = (value ?? '').trim();
   if (!trimmed) return '';

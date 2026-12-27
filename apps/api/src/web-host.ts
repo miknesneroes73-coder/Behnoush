@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 
+/** En un solo puerto, sirve Next.js salvo `/api` y `/uploads`. */
 export async function attachProductionWeb(app: INestApplication): Promise<void> {
   if (process.env.SERVE_WEB !== 'true') return;
   const dir =

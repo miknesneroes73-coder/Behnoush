@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { browserApi } from '@/lib/api';
 import { t } from '@/lib/i18n';
 
+/** Acceso al panel de administración. */
 export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -29,7 +30,7 @@ export default function AdminLoginPage() {
 
   return (
     <main className="wrap" style={{ maxWidth: 480, padding: '4rem 0' }}>
-      <div className="kicker">Behonush</div>
+      <div className="kicker">Benush</div>
       <h1 className="display" style={{ fontSize: '2.6rem' }}>
         {t('admin.loginTitle')}
       </h1>

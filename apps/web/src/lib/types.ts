@@ -1,5 +1,7 @@
+/** Textos configurables de la tienda, indexados por clave. */
 export type ShopContent = Record<string, string>;
 
+/** Categoría pública del catálogo. */
 export type Category = {
   id: string;
   slug: string;
@@ -8,6 +10,7 @@ export type Category = {
   productCount?: number;
 };
 
+/** Producto tal como lo pinta la tienda o el panel. */
 export type Product = {
   id: string;
   slug: string;
@@ -30,6 +33,7 @@ export type Product = {
   sortOrder?: number;
 };
 
+/** Línea de presupuesto calculada por el servidor. */
 export type QuoteItem = {
   slug: string;
   name: string;
@@ -40,12 +44,14 @@ export type QuoteItem = {
   lineCents: number;
 };
 
+/** Método de pago ofrecido en el checkout. */
 export type PaymentMethodInfo = {
   provider: string;
   mode: 'mock' | 'live' | 'unavailable';
   label: string;
 };
 
+/** Pedido visible para el cliente o el panel. */
 export type OrderView = {
   number: string;
   publicToken: string;
@@ -66,6 +72,7 @@ export type OrderView = {
   items: Array<{ name: string; unitPriceCents: number; quantity: number; lineCents: number }>;
 };
 
+/** Instrucciones para continuar un pago: simulación, redirección, formulario o transferencia. */
 export type PaymentStart = {
   method: string;
   provider: string;

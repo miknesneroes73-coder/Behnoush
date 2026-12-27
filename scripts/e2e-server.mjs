@@ -10,6 +10,8 @@ rmSync(join(dataDir, 'behonush.db'), { force: true });
 
 // Keep the optimized build and static serving, while allowing local mock payments for browser tests.
 process.env.NODE_ENV = 'test';
+process.env.PAYMENTS_MOCK = 'true';
+process.env.TRUST_PROXY = '0';
 process.env.SERVE_WEB = 'true';
 process.env.PORT = process.env.PORT || '4317';
 process.env.COOKIE_SECURE = 'false';
@@ -21,6 +23,8 @@ process.env.ADMIN_EMAIL = 'admin@behonush.test';
 process.env.ADMIN_PASSWORD = 'local-e2e-password-not-used';
 process.env.WEB_ORIGIN = `http://127.0.0.1:${process.env.PORT}`;
 process.env.PUBLIC_API_URL = process.env.WEB_ORIGIN;
+// La tienda se sirve en este mismo proceso. Si existe .env, no debe mandar a Next al puerto de desarrollo.
+process.env.API_INTERNAL_URL = process.env.WEB_ORIGIN;
 
 function run(command, args) {
   return new Promise((resolve, reject) => {

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { AdminShell } from '@/components/admin-shell';
 import { apiOrigin } from '@/lib/api';
 
+/** Comprueba la sesión del panel antes de pintar las pantallas internas. */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const jar = await cookies();
   const token = jar.get('behonush_admin')?.value;
@@ -12,9 +13,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     cache: 'no-store',
   });
   if (!response.ok) redirect('/admin/login');
-  const me = (await response.json()) as { email: string; csrfToken: string };
+  const me = (await response.json()) as { email: string; role: string; csrfToken: string };
   return (
-    <AdminShell email={me.email} csrfToken={me.csrfToken}>
+    <AdminShell email={me.email} role={me.role} csrfToken={me.csrfToken}>
       {children}
     </AdminShell>
   );

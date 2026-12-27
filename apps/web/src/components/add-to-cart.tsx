@@ -3,6 +3,7 @@
 import { quantityOf, useCart } from '@/components/cart';
 import { QuantityStepper } from '@/components/quantity-stepper';
 
+/** Selector de cantidad y alta en la cesta. Un producto sin precio no se puede añadir. */
 export function AddToCart({ slug, stock, priceCents }: { slug: string; stock: number; priceCents: number }) {
   const { items, adjust, setQuantity } = useCart();
   const quantity = quantityOf(items, slug);

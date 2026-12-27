@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { IsBoolean, IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { AdminGuard, CsrfGuard } from '../auth/guards';
 import { ContactMessageDao } from '../prisma/dao/data-access.dao';
@@ -38,12 +38,12 @@ class ReadDto {
 const contactLimit = Number(process.env.CONTACT_THROTTLE_LIMIT || 5);
 const contactTtl = Number(process.env.CONTACT_THROTTLE_TTL_MS || 600000);
 
+/** Formulario público de contacto y bandeja de lectura del panel. */
 @Controller()
 export class ContactController {
   constructor(private readonly contactDao: ContactMessageDao) {}
 
   @Post('contact')
-  @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: contactLimit, ttl: contactTtl } })
   async create(@Body() body: ContactDto) {
     const message = await this.contactDao.create({

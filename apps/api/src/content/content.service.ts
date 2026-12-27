@@ -4,10 +4,15 @@ import { CONTENT_FIELDS, CONTENT_KEYS, defaultLocale } from './content-fields';
 import { publicUploadPath, removeReplacedUpload, uploadDir } from '../uploads';
 import { basename } from 'node:path';
 
+/**
+ * Textos e imágenes editables de la tienda.
+ * Si el locale pedido no tiene un valor, se usa el texto en español.
+ */
 @Injectable()
 export class ContentService {
   constructor(private readonly contentDao: SiteContentDao) {}
 
+  /** Mapa clave-valor de los textos conocidos para un locale. */
   async map(locale = defaultLocale()): Promise<Record<string, string>> {
     const rows = await this.contentDao.findContents({
       where: { locale: { in: [locale, 'es'] } },
@@ -25,6 +30,7 @@ export class ContentService {
     return result;
   }
 
+  /** Campos de administración con su valor actual, para pintar el formulario. */
   async adminFields(locale = defaultLocale()) {
     const values = await this.map(locale);
     return {
@@ -33,6 +39,7 @@ export class ContentService {
     };
   }
 
+  /** Guarda solo claves reconocidas. Rechaza una petición sin ninguna. */
   async update(locale: string, values: Record<string, string>): Promise<void> {
     const entries = Object.entries(values).filter(([key]) => CONTENT_KEYS.has(key));
     if (entries.length === 0) {
@@ -41,6 +48,7 @@ export class ContentService {
     await this.contentDao.upsertMany(entries, locale);
   }
 
+  /** Sustituye la imagen de un campo de tipo imagen y borra el archivo anterior. */
   async setImage(locale: string, key: string, filename: string): Promise<string> {
     const field = CONTENT_FIELDS.find((item) => item.key === key);
     if (!field || field.type !== 'image') {
@@ -59,10 +67,12 @@ export class ContentService {
     return path;
   }
 
+  /** Directorio donde se guardan las imágenes subidas desde el panel. */
   imageDestination(): string {
     return uploadDir();
   }
 
+  /** Nombre de archivo, sin ruta, para no guardar un path enviado por el cliente. */
   storedName(filename: string): string {
     return basename(filename);
   }

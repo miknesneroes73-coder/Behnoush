@@ -5,6 +5,7 @@ import type { Category, Product } from '@/lib/types';
 
 export const metadata = { title: 'Productos' };
 
+/** Catálogo, filtrable por categoría. */
 export default async function ProductsPage({
   searchParams,
 }: {

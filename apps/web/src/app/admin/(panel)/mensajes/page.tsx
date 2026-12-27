@@ -16,6 +16,7 @@ type Message = {
   createdAt: string;
 };
 
+/** Bandeja de mensajes de contacto. */
 export default function MessagesPage() {
   const { csrfToken } = useAdmin();
   const [messages, setMessages] = useState<Message[]>([]);

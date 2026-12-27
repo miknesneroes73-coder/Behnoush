@@ -3,6 +3,7 @@ import { closeSync, mkdirSync, openSync, rmSync } from 'node:fs';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { clearAllLoginAttempts } from '../src/auth/login-attempts';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/configure-app';
 
@@ -264,6 +265,7 @@ describe('Behonush', () => {
   });
 
   it('limita los intentos de acceso y el formulario de contacto', async () => {
+    clearAllLoginAttempts();
     const limited = await createApp();
     try {
       for (let attempt = 0; attempt < 12; attempt += 1) {

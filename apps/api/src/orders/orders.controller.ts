@@ -1,10 +1,12 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { AdminGuard, CsrfGuard } from '../auth/guards';
+import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { AdminGuard, CsrfGuard, CustomerGuard, Roles, RolesGuard, type CustomerRequest } from '../auth/guards';
 import { PaymentsService } from '../payments/payments.service';
 import { CreateOrderDto, UpdateOrderDto } from './dto';
 import { OrdersService } from './orders.service';
 import { PaymentStateService } from './payment-state.service';
 
+/** Alta pública de pedidos y consulta o actualización reservada a administración. */
 @Controller()
 export class OrdersController {
   constructor(
@@ -14,6 +16,7 @@ export class OrdersController {
   ) {}
 
   @Post('orders')
+  @Throttle({ default: { limit: 8, ttl: 60_000 } })
   async create(@Body() body: CreateOrderDto) {
     const created = await this.orders.create(body);
     try {
@@ -31,6 +34,12 @@ export class OrdersController {
     return this.orders.byToken(token);
   }
 
+  @Get('account/orders')
+  @UseGuards(CustomerGuard)
+  mine(@Req() req: CustomerRequest) {
+    return this.orders.forCustomer(req.customer!.email);
+  }
+
   @Get('admin/orders')
   @UseGuards(AdminGuard)
   adminList() {
@@ -44,7 +53,8 @@ export class OrdersController {
   }
 
   @Patch('admin/orders/:id')
-  @UseGuards(AdminGuard, CsrfGuard)
+  @UseGuards(AdminGuard, RolesGuard, CsrfGuard)
+  @Roles('ADMIN')
   adminUpdate(@Param('id') id: string, @Body() body: UpdateOrderDto) {
     return this.orders.adminUpdate(id, body);
   }
